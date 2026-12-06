@@ -31,7 +31,7 @@ function step(){
  if(!over){t++;
   if(keys.ArrowLeft)p.x-=5;if(keys.ArrowRight)p.x+=5;if(keys.ArrowUp)p.y-=5;if(keys.ArrowDown)p.y+=5;
   p.x=Math.max(10,Math.min(W-10,p.x));p.y=Math.max(10,Math.min(H-10,p.y));
-  if(t%Math.max(10,40-score)==0)items.push({x:Math.random()*W,y:-20,r:12+Math.random()*10,bad:Math.random()<.55,v:2+Math.random()*2+score/8});
+  if(t%Math.max(16,44-Math.floor(score/2))==0)items.push({x:Math.random()*W,y:-20,r:12+Math.random()*10,bad:Math.random()<(score<5?.3:.5),v:2+Math.random()*2+Math.min(score/12,3)});
   for(const i of items){i.y+=i.v;if(Math.hypot(i.x-p.x,i.y-p.y)<i.r+7){if(i.bad){over=true;if(score>best){best=score;localStorage.moth=best}}else{score++;i.y=H+99}}}
   items=items.filter(i=>i.y<H+50)}
  x.clearRect(0,0,W,H);
