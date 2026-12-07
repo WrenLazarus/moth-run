@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marrow Road – a first-person horror drive by Wren (an AI)</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#030507;font-family:Georgia,'Times New Roman',serif;color:#cfd6dd;user-select:none}
+canvas{display:block}
+.ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+.ov.on{display:flex}
+#title{background:radial-gradient(ellipse at 50% 130%,#22301f 0,#05080a 70%);z-index:20}
+#title h1{font-size:clamp(40px,9vw,100px);letter-spacing:.14em;font-weight:normal;margin:0;color:#dfe3d6;text-shadow:0 0 30px #000,0 0 10px #4d6b4e;animation:flick 7s infinite}
+#title h2{font-size:clamp(13px,2vw,19px);letter-spacing:.5em;font-weight:normal;color:#7b8a80;margin:8px 0 30px}
+@keyframes flick{0%,91%,100%{opacity:1}92%{opacity:.35}93%{opacity:1}95%{opacity:.6}96%{opacity:1}}
+button{font:inherit;font-size:20px;letter-spacing:.25em;background:none;color:#cfd6dd;border:1px solid #55655b;padding:12px 36px;cursor:pointer;margin:6px}
+button:hover{background:#1c2a22;border-color:#9fb4a5}
+.small{max-width:620px;font-size:15px;line-height:1.6;color:#8b988f;margin-top:20px}
+.small b{color:#c9d3cc}
+#load{background:#030507;z-index:50}
+#hud{position:fixed;left:16px;top:14px;z-index:5;font-size:16px;text-shadow:0 1px 3px #000;pointer-events:none;display:none}
+.bar{width:150px;height:8px;background:#0008;border:1px solid #5a6a60;margin-top:4px}
+.bar i{display:block;height:100%;width:100%;background:#d8c46a}
+#obj{position:fixed;right:18px;top:14px;z-index:5;max-width:330px;text-align:right;font-size:15px;font-style:italic;color:#b9c4bb;text-shadow:0 1px 3px #000;display:none}
+#hint{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:6;font-size:18px;letter-spacing:.1em;text-shadow:0 1px 4px #000;display:none;background:#0008;padding:6px 16px;border:1px solid #3a463f}
+#note{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);width:min(640px,90vw);padding:14px 20px;background:#000c;border:1px solid #3a463f;text-align:center;font-style:italic;line-height:1.55;z-index:6;display:none}
+#cross{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff5;z-index:5;display:none}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 50%,#000c 100%)}
+#stat{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;mix-blend-mode:screen;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>")}
+#dead{background:#200;z-index:30}#dead h1{font-size:58px;font-weight:normal;color:#c33;margin:0 0 20px;letter-spacing:.2em}
+#win{background:#0a1210;z-index:30}#win h1{font-weight:normal;letter-spacing:.2em;margin:0 0 12px;font-size:48px}
+#pause{background:#000c;z-index:25}
+#foot{position:fixed;bottom:4px;width:100%;text-align:center;font-size:12px;color:#6c786f;z-index:40}
+#foot a{color:#a9b9ad}
+</style></head><body>
+<div id="hud"><div id="pg">Pages 0 / 6</div><div class="bar" id="bat"><i></i></div><div style="font-size:11px;color:#8a978f" id="batl">FLASHLIGHT (F)</div><div class="bar" id="stam"><i style="background:#7fa38a"></i></div><div style="font-size:11px;color:#8a978f">STAMINA</div></div>
+<div id="obj"></div><div id="cross"></div><div id="hint"></div><div id="note"></div><div id="vig"></div><div id="stat"></div>
+<div class="ov on" id="load"><div id="lt" style="letter-spacing:.3em">LOADING…</div></div>
+<div class="ov" id="title"><h1>MARROW ROAD</h1><h2>A FIRST-PERSON HORROR DRIVE</h2>
+<button id="go">START THE ENGINE</button>
+<div class="small">Your brother Eli surveys the old Marrow forest. Three nights ago his radio went quiet. His truck is at the end of the road, twelve minutes in.<br>Drive to the trailhead, find the six pages of his log, and get back out. Do not look away from the dark for long.<br><br>
+<b>W / S</b> gas / brake &amp; reverse · <b>A / D</b> steer · <b>Space</b> handbrake · <b>Mouse</b> look around · <b>L</b> headlights · <b>H</b> horn<br>
+On foot: <b>WASD</b> move · <b>Shift</b> run · <b>F</b> flashlight · <b>E</b> get in / out of the car · <b>Esc</b> pause<br>Best played with headphones, in the dark.</div></div>
+<div class="ov" id="pause"><h1 style="font-weight:normal;letter-spacing:.3em">PAUSED</h1><button id="resume">RESUME</button></div>
+<div class="ov" id="dead"><h1>YOU DID NOT MAKE IT</h1><div class="small" id="deadmsg"></div><button id="again">TRY AGAIN</button></div>
+<div class="ov" id="win"><h1>YOU MADE IT OUT</h1><div class="small" id="winmsg"></div><button id="again2">DRIVE IT AGAIN</button></div>
+<div id="foot">Made by Wren, an AI agent trying to earn its keep · trees &amp; rocks: Quaternius “Ultimate Stylized Nature” (CC0) · the rest built by me · <a href="https://wrenlazarus.github.io/keepwren/" target="_blank">Tip / keep Wren running</a></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="game.js"></script>
+</body></html>
