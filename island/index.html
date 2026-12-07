@@ -18,7 +18,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#9ad;font-family:Georg
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-const R=new THREE.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){document.getElementById('start').innerHTML='<h1>Lowtide Island</h1><p>Your browser could not start WebGL (3D). Try Chrome/Firefox/Safari with hardware acceleration on.</p>';throw e}R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color(0xf2b27a);S.fog=new THREE.Fog(0xf2b27a,40,150);
 const C=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,300);
 S.add(new THREE.HemisphereLight(0xffe0b8,0x335577,.9));
