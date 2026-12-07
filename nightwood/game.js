@@ -138,9 +138,10 @@ function buildCar(paint,interior=true){
  const body=new THREE.MeshStandardMaterial({color:paint,roughness:.35,metalness:.55}),dark=M(0x0c0d0f,.8),chrome=M(0xbfc5cc,.25,.9),rubber=M(0x0a0a0a,.95),glass=new THREE.MeshStandardMaterial({color:0x0a141c,roughness:.05,metalness:.2,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false});
  const lamp=new THREE.MeshStandardMaterial({color:0xfff2d0,emissive:0xfff2d0,emissiveIntensity:1.2}),tail=new THREE.MeshStandardMaterial({color:0x880000,emissive:0xaa0000,emissiveIntensity:.8});
  // lower body (shaped via extruded side profile)
- const prof=new THREE.Shape();prof.moveTo(-2.3,.35);prof.lineTo(2.3,.35);prof.lineTo(2.35,.6);prof.lineTo(2.2,.95);prof.lineTo(1.0,1.0);prof.lineTo(.2,1.0);prof.lineTo(-.95,.98);prof.lineTo(-2.0,.9);prof.lineTo(-2.3,.7);prof.closePath();
+ const prof=new THREE.Shape();prof.moveTo(-2.3,.35);prof.lineTo(2.3,.35);prof.lineTo(2.35,.6);prof.lineTo(2.2,.95);prof.lineTo(1.0,1.0);prof.lineTo(1.0,.45);prof.lineTo(-.95,.45);prof.lineTo(-.95,.98);prof.lineTo(-2.0,.9);prof.lineTo(-2.3,.7);prof.closePath();
  const bg=new THREE.ExtrudeGeometry(prof,{depth:1.8,bevelEnabled:true,bevelSize:.04,bevelThickness:.05,bevelSegments:2});bg.translate(0,0,-.9);bg.rotateY(Math.PI/2);
  car.add(new THREE.Mesh(bg,body));
+ for(const s of [-1,1])box(.07,.52,1.95,body,s*.9,.72,-.02,car); // door panels (cabin is hollow)
  // wheels
  const wheels=[];for(const [x,z] of [[-.88,-1.45],[.88,-1.45],[-.88,1.45],[.88,1.45]]){const w=new THREE.Group();const tire=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.26,24),rubber);tire.rotation.z=Math.PI/2;w.add(tire);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.28,12),chrome);rim.rotation.z=Math.PI/2;w.add(rim);for(let i=0;i<5;i++){const sp=box(.3,.04,.08,dark,0,0,0,w);sp.rotation.x=i/5*Math.PI;sp.position.x=x<0?-.01:.01}w.position.set(x,.36,z);car.add(w);wheels.push(w)}
  // fenders/arches
