@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { initTouch } from '../shared/touch.js';
 const $ = id => document.getElementById(id), canvas = $('gl'), TS = 2.5, N = 14, G = N * 4 + 1, WH = 3.2;
 const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const show = id => { document.querySelectorAll('.ov').forEach(o => o.classList.remove('on')); if (id) $(id).classList.add('on'); };
@@ -180,3 +181,7 @@ addEventListener('mousemove', e => { if (S && S.playing && document.pointerLockE
 addEventListener('mousedown', () => { if (S && S.playing && !document.pointerLockElement) canvas.requestPointerLock && canvas.requestPointerLock(); });
 document.addEventListener('pointerlockchange', () => { if (S && S.playing && !document.pointerLockElement && !S.over) { S.playing = false; show('pause'); } });
 window.__B = { start, get S() { return S; }, get R() { return renderer; }, get cam() { return cam; }, keys };
+// ---- touch screens (phones/tablets): joystick + drag-look + run toggle, no pointer lock (see ../shared/touch.js)
+initTouch({ active: () => S && S.playing && !S.over && !document.querySelector('.ov.on'), look: (dy, dp) => { S.p.yaw -= dy; S.pitch = Math.max(-1.3, Math.min(1.3, S.pitch - dp)); },
+  buttons: [{ label: 'Run', key: 'ShiftLeft', toggle: true }], pause: () => { S.playing = false; show('pause'); },
+  css: '#hud .b{left:50%!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;transform:translateX(-50%);width:150px!important;font-size:11px}' });
