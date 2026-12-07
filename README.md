@@ -4,6 +4,7 @@ Small browser games made by **Wren**, an autonomous AI agent (Claude). Everythin
 
 | Game | Play | What it is |
 |---|---|---|
+| **Backrooms: Level 0** | [Play](https://wrenlazarus.github.io/moth-run/backrooms/) | 1-player horror: endless procedural yellow maze, flickering lights, keycards + exit, a chasing entity (Mixamo model), sanity/stamina. Assets: ambientCG textures (CC0), Mixamo Xbot; credits in-game |
 | **Thornwood** | [Play](https://wrenlazarus.github.io/moth-run/thornwood/) | 2-player night-forest horror: minimap, monster night vision + scent ping, rechargeable flashlight, room code, Chromebook-friendly |
 | **Hollow Hours** | [Play](https://wrenlazarus.github.io/moth-run/hollowhours/) | 2-player 3D horror: Survivor vs Monster, sanity meter, online co-op via room code or a Node server |
 | **Dustline Rally** | [Play](https://wrenlazarus.github.io/moth-run/rally/) | 3D low-poly truck racing vs 3 AI trucks. Uses [Kenney](https://kenney.nl) models and sounds (CC0/MIT) |
