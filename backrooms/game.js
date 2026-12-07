@@ -10,8 +10,8 @@ const A = (() => { let c, m, ent; const ok = () => { if (!c) { c = new (window.A
   return { start: ok, step() { tone(90, 50, .08, .1, 'triangle'); }, pick() { tone(600, 1200, .25, .18); }, scare() { tone(300, 40, 1.2, .5, 'sawtooth'); tone(2000, 100, .8, .2, 'square'); }, near(v) { if (ent) ent.gain.value = v * .25; }, click() { tone(3000, 800, .03, .08, 'square'); } }; })();
 // ---- textures (ambientCG, CC0)
 const tl = new THREE.TextureLoader(), tx = (f, rx, ry, lin) => { const t = tl.load('tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); if (!lin) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-async function loadModels() { const out = {}; try { const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), SU = await import('three/addons/utils/SkeletonUtils.js'); out.SU = SU; const ld = f => new Promise((res, rej) => { const to = setTimeout(() => rej(0), 25000); new GLTFLoader().load(f, x => { clearTimeout(to); res(x); }, undefined, rej); }); try { out.g = await ld('models/Xbot.glb'); } catch (e) { } try { out.bug = await ld('models/AlienBug.glb'); } catch (e) { } try { const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js'); out.sk = await new Promise((res, rej) => { const to = setTimeout(() => rej(0), 25000); new FBXLoader().load('models/Skeleton.fbx', x => { clearTimeout(to); res(x); }, undefined, rej); }); } catch (e) { } } catch (e) { console.warn(e); } return out.g || out.sk || out.bug ? out : null; }
-// ---- monsters: kind -> builder (all found CC0 models: Mixamo Xbot, Quaternius Skeleton, CDmir Alien Bug)
+async function loadModels() { const out = {}; try { const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), SU = await import('three/addons/utils/SkeletonUtils.js'); out.SU = SU; const ld = f => new Promise((res, rej) => { const to = setTimeout(() => rej(0), 25000); new GLTFLoader().load(f, x => { clearTimeout(to); res(x); }, undefined, rej); }); try { out.g = await ld('models/Xbot.glb'); } catch (e) { } try { out.bug = await ld('models/AlienBug.glb'); } catch (e) { } } catch (e) { console.warn(e); } return out.g || out.bug ? out : null; }
+// ---- monsters: kind -> builder (Mixamo Xbot rig re-skinned for the Smiler / Skin-Stealer, CDmir Alien Bug for the Hound)
 const KINDS = {
   smiler: { name: 'The Smiler', pat: 1.3, chase: 4.4, sight: 30, h: 2.1, kill: 'A grin hung in the dark, and then it was close. The Smiler keeps what it finds.' },
   skin: { name: 'Skin-Stealer', pat: 1.7, chase: 3.9, sight: 22, h: 1.9, kill: 'Something thin and wrong wore a shape that almost matched yours. Level 0 keeps what it finds.' },
@@ -19,14 +19,17 @@ const KINDS = {
 function buildMon(kind) {
   const grp = new THREE.Group(), m = { grp, mixer: null, acts: {}, cur: null }; if (!models) return fallback();
   function fallback() { const c = new THREE.Mesh(new THREE.CapsuleGeometry(.4, KINDS[kind].h - .8, 4, 8), new THREE.MeshLambertMaterial({ color: 0x222218 })); c.position.y = KINDS[kind].h / 2; grp.add(c); return m; }
-  const { SU } = models; let obj, clips, mat;
-  if (kind === 'hound' && models.bug) { obj = SU.clone(models.bug.scene); clips = models.bug.animations; mat = null; }
-  else if (kind === 'skin' && models.sk) { obj = SU.clone(models.sk); clips = models.sk.animations; mat = null; }
-  else if (models.g) { obj = SU.clone(models.g.scene); clips = models.g.animations; mat = kind === 'smiler' ? new THREE.MeshLambertMaterial({ color: 0x050505 }) : new THREE.MeshLambertMaterial({ color: 0xcfc9b0, emissive: 0x181408 }); if (kind === 'skin') obj.scale.x = .8; }
+  const { SU } = models; let obj, clips, mat, xb = false;
+  if (kind === 'hound' && models.bug) { obj = SU.clone(models.bug.scene); clips = models.bug.animations; mat = new THREE.MeshStandardMaterial({ color: 0x15110c, roughness: .35, metalness: .1 }); }
+  else if (models.g) { obj = SU.clone(models.g.scene); clips = models.g.animations; xb = true;
+    mat = kind === 'smiler' ? new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: .82 }) : new THREE.MeshStandardMaterial({ color: 0xcdb9a2, roughness: .55, metalness: 0 }); }
   else return fallback();
-  obj.traverse(o => { if (o.isMesh) { if (mat) o.material = mat; o.frustumCulled = false; } });
-  const bb = new THREE.Box3().setFromObject(obj), h = bb.max.y - bb.min.y || 1, s = KINDS[kind].h / h; obj.scale.multiplyScalar(s); obj.position.y -= bb.min.y * s; const w = new THREE.Group(); w.add(obj);  grp.add(w);
-  if (kind === 'smiler') { const eyeM = new THREE.MeshBasicMaterial({ color: 0xffffff }); for (const sx of [-.07, .07]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.028, 8, 6), eyeM); e.position.set(sx, 1.74, .17); w.add(e); } const g = new THREE.Mesh(new THREE.TorusGeometry(.1, .012, 6, 20, Math.PI), eyeM); g.rotation.z = Math.PI; g.position.set(0, 1.66, .16); w.add(g); }
+  obj.traverse(o => { if (o.isMesh) { o.material = mat; o.frustumCulled = false; } });
+  let s; if (xb) { s = KINDS[kind].h / 1.8; obj.scale.setScalar(s); if (kind === 'skin') { obj.scale.x *= .78; obj.scale.z *= .78; } } // Xbot is 1.8 m with feet at 0 (skinned bbox is unreliable)
+  else { obj.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(obj), h = bb.max.y - bb.min.y || 1; s = KINDS[kind].h / h; obj.scale.multiplyScalar(s); obj.position.y -= bb.min.y * s; }
+  const w = new THREE.Group(); w.add(obj); grp.add(w);
+  if (kind === 'smiler') { let head = null; obj.traverse(o => { if (o.isBone && /Head$/.test(o.name)) head = o; }); const f = new THREE.Mesh(new THREE.PlaneGeometry(.34, .26), new THREE.MeshBasicMaterial({ map: smileTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
+    if (head) { f.scale.setScalar(1 / (.01 * s)); f.position.set(0, 9, 11); head.add(f); } else { f.position.set(0, KINDS[kind].h * .9, .2); w.add(f); } }
   if (clips && clips.length) { m.mixer = new THREE.AnimationMixer(obj); const f = re => clips.find(c => re.test(c.name)); const pick = { idle: f(/idle/i) || clips[0], walk: f(/walk/i) || f(/run/i) || f(/idle/i) || clips[0], run: f(/run/i) || f(/walk/i) || clips[0] }; for (const k in pick) m.acts[k] = m.mixer.clipAction(pick[k]); m.mixer.clipAction(pick.idle).play(); m.cur = m.acts.idle; }
   return m;
 }
@@ -85,6 +88,13 @@ function bakeMaps(W, panels, R) { // whole-level maps: wall-contact AO + damp st
   const lin = (c, flip) => { const t = ctex(c, 0, flip); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; }, srgb = (c, flip) => { const t = lin(c, flip); t.colorSpace = THREE.SRGBColorSpace; return t; };
   return { floorAO: lin(fa, true), ceilAO: lin(ca, false), floorLM: srgb(l, true), ceilLM: srgb(l, false) };
 }
+function smileTex() { // the Smiler: two pin-prick eyes and a too-wide grin of teeth, glowing out of a black shape
+  const [c, g] = cv(256, 192); g.shadowColor = '#fffbe0'; g.shadowBlur = 12; g.fillStyle = '#fffdf0';
+  for (const x of [88, 168]) { g.beginPath(); g.ellipse(x, 52, 13, 8, 0, 0, 7); g.fill(); }
+  g.beginPath(); g.moveTo(20, 104); g.quadraticCurveTo(128, 196, 236, 104); g.quadraticCurveTo(128, 150, 20, 104); g.fill();
+  g.shadowBlur = 0; g.strokeStyle = '#000'; g.lineWidth = 3; for (let x = 36; x < 230; x += 14) { g.beginPath(); g.moveTo(x, 100); g.lineTo(x + (x - 128) * .05, 170); g.stroke(); }
+  g.beginPath(); g.moveTo(26, 110); g.quadraticCurveTo(128, 168, 230, 110); g.stroke(); return ctex(c, 1);
+}
 function exitDoor() { // free-standing door frame with a glowing EXIT sign (both sides)
   const g = new THREE.Group(), fm = new THREE.MeshStandardMaterial({ color: 0x4a4030, roughness: .6, metalness: .3 }), dm = new THREE.MeshStandardMaterial({ color: 0x8a7650, roughness: .7 });
   for (const sx of [-.78, .78]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.12, 2.3, .22), fm); p.position.set(sx, 1.15, 0); g.add(p); } const top = new THREE.Mesh(new THREE.BoxGeometry(1.68, .12, .22), fm); top.position.y = 2.32; g.add(top);
@@ -102,8 +112,8 @@ class Game {
     this.panels = open.filter(([x, y]) => x % 2 === 1 && y % 2 === 1).map(([x, y]) => { const q = this.r(); return { x: (x + .5) * TS, z: (y + .5) * TS, ph: this.r() * 9, bad: q < .07, dead: q > .96 }; });
     const bk = bakeMaps(W, this.panels, this.r), d = new THREE.Object3D();
     const wm = new THREE.InstancedMesh(new THREE.BoxGeometry(TS, WH, TS), new THREE.MeshStandardMaterial({ map: wallTex(), normalMap: tx('Wallpaper001B_n.jpg', 1, 1, 1), normalScale: new THREE.Vector2(.5, .5), roughnessMap: tx('Wallpaper001B_r.jpg', 1, 1, 1), roughness: .95, metalness: 0 }), wallsList.length); wallsList.forEach(([x, y], i) => { d.position.set((x + .5) * TS, WH / 2, (y + .5) * TS); d.updateMatrix(); wm.setMatrixAt(i, d.matrix); }); wm.frustumCulled = false; sc.add(wm);
-    const cr = G * TS / 1.6, fl = new THREE.Mesh(new THREE.PlaneGeometry(G * TS, G * TS), new THREE.MeshStandardMaterial({ map: tx('Carpet016_c.jpg', cr, cr), normalMap: tx('Carpet016_n.jpg', cr, cr, 1), roughnessMap: tx('Carpet016_r.jpg', cr, cr, 1), color: 0xd2b56a, roughness: 1, metalness: 0, aoMap: bk.floorAO, aoMapIntensity: 1, lightMap: bk.floorLM, lightMapIntensity: 1.6 })); fl.rotation.x = -Math.PI / 2; fl.position.set(G * TS / 2, 0, G * TS / 2); sc.add(fl);
-    const ct = ceilTex(); ct.repeat.set(G, G); const ce = new THREE.Mesh(new THREE.PlaneGeometry(G * TS, G * TS), new THREE.MeshStandardMaterial({ map: ct, roughness: 1, metalness: 0, aoMap: bk.ceilAO, aoMapIntensity: 1, lightMap: bk.ceilLM, lightMapIntensity: 2.2 })); ce.rotation.x = Math.PI / 2; ce.position.set(G * TS / 2, WH, G * TS / 2); sc.add(ce);
+    const cr = G * TS / 1.6, fl = new THREE.Mesh(new THREE.PlaneGeometry(G * TS, G * TS), new THREE.MeshStandardMaterial({ map: tx('Carpet016_c.jpg', cr, cr), normalMap: tx('Carpet016_n.jpg', cr, cr, 1), roughnessMap: tx('Carpet016_r.jpg', cr, cr, 1), color: 0xc9b07a, roughness: 1, metalness: 0, aoMap: bk.floorAO, aoMapIntensity: 1, lightMap: bk.floorLM, lightMapIntensity: 1.6 })); fl.rotation.x = -Math.PI / 2; fl.position.set(G * TS / 2, 0, G * TS / 2); sc.add(fl);
+    const ct = ceilTex(); ct.repeat.set(G, G); const ce = new THREE.Mesh(new THREE.PlaneGeometry(G * TS, G * TS), new THREE.MeshStandardMaterial({ map: ct, roughness: 1, metalness: 0, aoMap: bk.ceilAO, aoMapIntensity: 1, lightMap: bk.ceilLM, lightMapIntensity: 1.3 })); ce.rotation.x = Math.PI / 2; ce.position.set(G * TS / 2, WH, G * TS / 2); sc.add(ce);
     const pm = this.pm = new THREE.InstancedMesh(new THREE.PlaneGeometry(.6, 1.2), new THREE.MeshBasicMaterial({ map: panelTex(), toneMapped: false, fog: false }), this.panels.length); const pc = new THREE.Color(); this.panels.forEach((p, i) => { d.position.set(p.x, WH - .015, p.z); d.rotation.set(Math.PI / 2, 0, 0); d.updateMatrix(); pm.setMatrixAt(i, d.matrix); pm.setColorAt(i, pc.set(p.dead ? 0x2a2618 : 0xffffff)); }); pm.frustumCulled = false; sc.add(pm);
     this.lights = [0, 1, 2, 3, 4, 5].map(() => { const l = new THREE.PointLight(0xffefc0, 0, 9, 2); sc.add(l); return l; });
     const sp = open.filter(([x, y]) => Math.hypot(x - 1, y - 1) < 4)[0] || open[0]; this.p = { x: (sp[0] + .5) * TS, z: (sp[1] + .5) * TS, yaw: 0, st: 100, san: 100, v: 0 }; this.pitch = 0;
