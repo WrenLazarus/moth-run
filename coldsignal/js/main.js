@@ -203,6 +203,7 @@ function lockPointer() { if (TOUCH) return; try { const p = canvas.requestPointe
 function unlockPointer() { if (document.pointerLockElement) document.exitPointerLock(); }
 document.addEventListener('pointerlockchange', () => {
   if (canvasLocked()) { $('hint').style.opacity = 0; return; }
+  if (mode === 'play' && !TOUCH) { $('hint').textContent = 'Click to look around'; $('hint').style.opacity = 1; }
   if (mode === 'play' && !ui && !G.ending) openPause();
 });
 canvas.addEventListener('click', () => { if (mode === 'play' && !ui && !canvasLocked()) { sound.init(); lockPointer(); } });
@@ -218,8 +219,8 @@ addEventListener('keydown', e => {
   if (ui === 'note') { if (['KeyE', 'Escape', 'Tab', 'Space', 'Enter'].includes(e.code)) closeNote(); return; }
   if (ui === 'inv') { if (['Tab', 'KeyI', 'Escape'].includes(e.code)) closeInv(); return; }
   if (ui === 'dlg') { if (e.code === 'Digit1') pick(0); if (e.code === 'Digit2' || e.code === 'Escape') pick(1); return; }
-  if (ui === 'pause') { if (e.code === 'Escape') resume(); return; }
-  if (e.code === 'Escape' && TOUCH) { openPause(); return; }
+  if (ui === 'pause') { if ((e.code === 'Escape' || e.code === 'KeyP') && performance.now() - pauseAt > 400) resume(); return; }
+  if ((e.code === 'Escape' && (TOUCH || !canvasLocked())) || e.code === 'KeyP') { openPause(); return; }
   if (e.code === 'KeyE') edge.interact = true;
   if (e.code === 'KeyF') edge.flash = true;
   if (e.code === 'KeyR') edge.battery = true;
@@ -242,7 +243,8 @@ initTouch({
 });
 
 // ------------------------------------------------------------------ overlays
-function openPause() { if (mode !== 'play' || G.ending) return; ui = 'pause'; $('pause').classList.remove('hide'); sound.suspend(true); syncPauseUI(); }
+let pauseAt = 0;
+function openPause() { if (mode !== 'play' || G.ending || ui) return; pauseAt = performance.now(); ui = 'pause'; $('pause').classList.remove('hide'); sound.suspend(true); syncPauseUI(); }
 function resume() { ui = null; $('pause').classList.add('hide'); sound.suspend(false); lockPointer(); }
 function syncPauseUI() { $('sens').value = prefs.sens; $('vol').value = prefs.vol; $('qualTxt').textContent = (prefs.q === 'low' ? 'Low' : 'High') + (prefs.q !== (LITE ? 'low' : 'high') ? ' (materials after reload)' : ''); $('invTxt').textContent = prefs.invert ? 'On' : 'Off'; }
 $('bResume').onclick = resume;
