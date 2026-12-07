@@ -20,7 +20,7 @@ export class HostRoom { // runs the authoritative sim inside the browser (solo +
     if (m.t === 'start' && idx === 0 && (this.solo || this.conns[1]) && !this.W) this.start();
     else if (m.t === 'role' && idx === 0 && !this.W) { this.pref = m.role === 'm' ? 1 : m.role === 's' ? 0 : (Math.random() < .5 ? 0 : 1); this.lobby(); }
     else if (m.t === 'again' && idx === 0 && this.W && this.W.over) { this.W = null; this.pref = 1 - this.pref; this.start(); }
-    else if (m.t === 'in' && this.W) { const role = idx === this.pref ? 0 : 1, i = m.i || {}; this.W.inp[role] = { f: +i.f || 0, s: +i.s || 0, yaw: +i.yaw || 0, run: !!i.run, flash: i.flash === undefined ? undefined : !!i.flash, act: !!i.act, q: !!i.q, r: !!i.r, f2: !!i.f2, atk: !!i.atk }; }
+    else if (m.t === 'in' && this.W) { const role = idx === this.pref ? 0 : 1, i = m.i || {}; this.W.inp[role] = { f: +i.f || 0, s: +i.s || 0, yaw: +i.yaw || 0, run: !!i.run, flash: i.flash === undefined ? undefined : !!i.flash, act: !!i.act, q: !!i.q, r: !!i.r, f2: !!i.f2, atk: !!i.atk, x: i.x, z: i.z, fire: +i.fire || 0 }; }
   }
   stop() { clearInterval(this.loop); this.W = null; }
 }

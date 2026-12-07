@@ -29,8 +29,8 @@ input{font:inherit;font-size:20px;letter-spacing:.3em;text-transform:uppercase;t
 </style></head><body>
 <canvas id="gl"></canvas>
 <div id="hud"><div id="vig"></div><div id="hurt"></div><div id="cross"></div><div id="obj"></div><div id="prompt"></div>
-<div id="bars"><div class="lab" id="l1">Flashlight</div><div class="bar"><i id="b1" style="background:#e6b565"></i></div><div class="lab">Stamina</div><div class="bar"><i id="b2" style="background:#9bb7a6"></i></div><div class="lab" id="l3">Nerve</div><div class="bar"><i id="b3" style="background:#a8311f"></i></div><div id="abil" class="lab" style="margin-top:6px"></div></div>
-<canvas id="mm" width="176" height="176"></canvas></div>
+<div id="bars"><div class="lab" id="l0">Health <span id="hpn"></span></div><div class="bar" style="height:13px"><i id="hp" style="background:#5fa86a;transition:width .2s"></i></div><div class="lab" id="l1">Flashlight</div><div class="bar"><i id="b1" style="background:#e6b565"></i></div><div class="lab">Stamina</div><div class="bar"><i id="b2" style="background:#9bb7a6"></i></div><div class="lab" id="l3">Nerve</div><div class="bar"><i id="b3" style="background:#a8311f"></i></div><div id="abil" class="lab" style="margin-top:6px"></div></div>
+<div id="ammo" style="position:absolute;right:210px;bottom:24px;font-size:18px;letter-spacing:.14em;text-shadow:0 1px 3px #000"></div><div id="hm" style="position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:2px solid #ff5a3a;border-radius:50%;opacity:0;transition:opacity .1s"></div><canvas id="mm" width="176" height="176"></canvas></div>
 <div id="menu" class="ov on"><h1>Thornwood</h1><div class="sub">A hunt for two</div>
 <div id="m-main" class="row" style="flex-direction:column"><button id="s-s">Play solo: Survivor</button><button id="s-m">Play solo: Monster</button><button id="b-host">Host a room</button><button id="b-join">Join with a code</button><button id="b-how">How to play</button><div class="row"><span class="txt" style="margin:8px">Quality</span><button class="sm" id="q-btn">Auto</button></div></div>
 <div id="m-join" class="row" style="display:none;flex-direction:column"><input id="jcode" maxlength="6" placeholder="CODE" autocomplete="off"><div class="row"><button id="j-go">Join</button><button id="j-back" class="sm">Back</button></div></div>
@@ -41,5 +41,5 @@ input{font:inherit;font-size:20px;letter-spacing:.3em;text-transform:uppercase;t
 <div id="pause" class="ov"><h1 style="font-size:44px">Paused</h1><button id="pa-res">Resume</button><button id="pa-leave">Leave match</button></div>
 <div id="end" class="ov"><h1 id="en-t" style="font-size:52px"></h1><div class="txt" id="en-b" style="margin:16px"></div><div class="row"><button id="en-again">Swap roles &amp; play again</button><button id="en-menu">Menu</button></div></div>
 <div id="toast"></div>
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="game.js"></script></body></html>
