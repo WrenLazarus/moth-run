@@ -28,7 +28,7 @@ export async function loadMonster(url, onProgress) {
   const kill = []; scene.traverse(o => { if (o.isMesh || o.isSkinnedMesh) kill.push(o); });
   for (const o of kill) o.parent.remove(o);
   scene.updateMatrixWorld(true);
-  const bone = n => { let f = null; scene.traverse(o => { if (!f && o.isBone && o.name.replace(/^mixamorig:?/, '') === n) f = o; }); return f; };
+  const bone = n => { let f = null; scene.traverse(o => { if (!f && (o.isBone || o.type === 'Object3D') && o.name.replace(/^mixamorig:?/, '') === n) f = o; }); return f; };
   const wp = b => b.getWorldPosition(new THREE.Vector3());
   // which way does the rig face? (toe direction)
   const ft = wp(bone('LeftFoot')), te = wp(bone('LeftToe_End')); FWD = te.sub(ft).setY(0).normalize();
