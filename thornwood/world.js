@@ -10,18 +10,22 @@ const inst = (geo, mat, list, f) => { const m = new THREE.InstancedMesh(geo, mat
 const glowTex = cv(64, 64, (g, w, h) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,230,160,1)'); r.addColorStop(.3, 'rgba(255,190,90,.45)'); r.addColorStop(1, 'rgba(255,160,60,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
 export function buildWorld(scene, map, q) {
   const W = { g: new THREE.Group(), dyn: {} }; scene.add(W.g); const T = [];
-  const gt = groundTex(); gt.repeat.set(50, 50); const gm = new THREE.Mesh(new THREE.PlaneGeometry(SIM.SZ + 100, SIM.SZ + 100), new THREE.MeshLambertMaterial({ map: gt })); gm.rotation.x = -Math.PI / 2; gm.position.set(SIM.SZ / 2, 0, SIM.SZ / 2); W.g.add(gm);
+  const gt = groundTex(); gt.repeat.set(50, 50); const gmat = new THREE.MeshLambertMaterial({ map: gt }); new THREE.TextureLoader().load('models/grasslight-big.jpg', t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(36, 36); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; gmat.map = t; gmat.color.set(0x7d8f78); gmat.needsUpdate = true; }); const gm = new THREE.Mesh(new THREE.PlaneGeometry(SIM.SZ + 100, SIM.SZ + 100), gmat); gm.rotation.x = -Math.PI / 2; gm.position.set(SIM.SZ / 2, 0, SIM.SZ / 2); W.g.add(gm);
   const bt = barkTex(), lt = leafTex();
   const trunk = new THREE.CylinderGeometry(0.7, 1, 1, 6); trunk.translate(0, 0.5, 0);
   const cone = new THREE.ConeGeometry(1, 1, 7); cone.translate(0, 0.5, 0);
   const tr = map.trees; const dens = q.trees;
   const use = tr.filter((_, i) => i % 100 < dens);
   W.g.add(inst(trunk, new THREE.MeshLambertMaterial({ map: bt }), use, (d, o) => { d.position.set(o.x, 0, o.z); d.scale.set(o.r, o.h * 0.9, o.r); }));
-  const fm = new THREE.MeshLambertMaterial({ map: lt, color: 0xcfe0d0 });
-  [[0.22, 2.9, 0.55], [0.5, 2.5, 0.42], [0.74, 1.9, 0.32]].forEach(([y, s, hh]) => W.g.add(inst(cone, fm, use, (d, o) => { const sc = o.r * (3 + o.v * 0.5) * s / 2.9; d.position.set(o.x, o.h * y, o.z); d.scale.set(sc, o.h * hh, sc); d.rotation.y = o.x; })));
+  const fm = new THREE.MeshLambertMaterial({ map: lt, color: 0xcfe0d0 }); W.sway = { value: 0 }; fm.onBeforeCompile = sh => { sh.uniforms.uT = W.sway; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vec4 wp = instanceMatrix * vec4(transformed,1.0); float sw = sin(uT*1.3 + wp.x*0.21 + wp.z*0.17) * 0.06 * max(0.0, position.y + 0.5); transformed.x += sw / max(0.3, length(vec3(instanceMatrix[0]))); transformed.z += sw*0.6 / max(0.3, length(vec3(instanceMatrix[2])));'); };
+  [[0.18, 3.1, 0.5], [0.36, 2.8, 0.42], [0.54, 2.35, 0.36], [0.7, 1.8, 0.3], [0.84, 1.2, 0.24]].forEach(([y, s, hh]) => W.g.add(inst(cone, fm, use, (d, o) => { const sc = o.r * (3 + o.v * 0.5) * s / 2.9; d.position.set(o.x, o.h * y, o.z); d.scale.set(sc, o.h * hh, sc); d.rotation.y = o.x; })));
   const rg = new THREE.DodecahedronGeometry(1, 0), rm = new THREE.MeshLambertMaterial({ map: cv(64, 64, (g, w, h) => { g.fillStyle = '#4a4f4c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { g.fillStyle = rnd() < .5 ? '#363a38' : '#656b66'; g.fillRect(rnd() * w, rnd() * h, 3, 2); } }), flatShading: true });
   W.g.add(inst(rg, rm, map.rocks, (d, o) => { d.position.set(o.x, o.h * 0.35, o.z); d.scale.set(o.r, o.h, o.r * 0.85); d.rotation.y = o.x * 3; }));
   const bg = new THREE.IcosahedronGeometry(1, 0); W.g.add(inst(bg, new THREE.MeshLambertMaterial({ color: 0x1d3524, flatShading: true }), map.bushes.filter((_, i) => i % 100 < q.bush), (d, o) => { d.position.set(o.x, o.s * 0.45, o.z); d.scale.set(o.s, o.s * 0.7, o.s); d.rotation.y = o.a; }));
+  // grass tufts: crossed alpha quads, scattered near trails and clearings
+  { const gtex = cv(64, 64, (g, w, h) => { for (let i = 0; i < 18; i++) { const x = 4 + rnd() * 56, hh = 22 + rnd() * 38, lean = (rnd() - .5) * 14; g.strokeStyle = ['#2c4a2a', '#3a5c33', '#243d24', '#4b6b3a'][i & 3]; g.lineWidth = 1.6 + rnd() * 1.4; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + lean * .4, h - hh * .5, x + lean, h - hh); g.stroke(); } }); gtex.wrapS = gtex.wrapT = THREE.ClampToEdgeWrapping;
+    const pg = new THREE.PlaneGeometry(1.1, 0.9); pg.translate(0, 0.45, 0); const pg2 = pg.clone().rotateY(Math.PI / 2); const gm2 = new THREE.MeshLambertMaterial({ map: gtex, alphaTest: 0.35, side: THREE.DoubleSide, color: 0x9fb89a }); const gr = SIM.rng(99), tufts = []; for (let n = 0; n < 7000 && tufts.length < (q.bush > 60 ? 5000 : 2800); n++) { const x = 2 + gr() * (SIM.SZ - 4), z = 2 + gr() * (SIM.SZ - 4); if (Math.abs(x - map.creek(z)) < 3) continue; tufts.push({ x, z, s: 0.6 + gr() * 1.1, a: gr() * 6.28 }); }
+    for (const g of [pg, pg2]) W.g.add(inst(g, gm2, tufts, (d, o) => { d.position.set(o.x, 0, o.z); d.scale.set(o.s, o.s, o.s); d.rotation.y = o.a; })); }
   // creek
   const cr = []; for (let z = 0; z <= SIM.SZ; z += 4) cr.push(map.creek(z)); const cg = new THREE.PlaneGeometry(1, 1, 1, 1), pos = [], idx = [];
   cr.forEach((x, i) => { pos.push(x - 2.4, 0.05, i * 4, x + 2.4, 0.05, i * 4); if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });

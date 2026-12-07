@@ -62,6 +62,7 @@ class Game {
     this.amb = new THREE.HemisphereLight(this.sv ? 0x4a6a8a : 0x77ddc8, 0x0a100c, this.sv ? 0.34 : 1.25); this.scene.add(this.amb);
     this.moonL = new THREE.DirectionalLight(0x8aa6c8, this.sv ? 0.35 : 0.5); this.moonL.position.set(-60, 90, 40); this.scene.add(this.moonL);
     this.w = buildWorld(this.scene, this.map, this.q);
+    { const n = 40, ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)); this.fly = new THREE.Points(ge, new THREE.PointsMaterial({ color: this.sv ? 0xc8ff9a : 0xffd08a, size: 0.18, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); this.fly.frustumCulled = false; this.scene.add(this.fly); }
     this.scene.add(cam); this.buildChars(); this.buildAmmo(); this.fire = 0; this.shotT = 0; this.swingT = 0; this.gcd = 0; this.flashL = new THREE.PointLight(0xffc070, 0, 14, 2); cam.add(this.flashL); this.flashL.position.set(0.2, -0.1, -1);
     if (this.sv) { this.gun = new THREE.Group(); const dk = new THREE.MeshLambertMaterial({ color: 0x1a1b20 }), br = new THREE.MeshLambertMaterial({ color: 0x5a4128 }); const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.42), dk); b1.position.set(0, 0, -0.1); const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.09), br); b2.position.set(0, -0.09, 0.06); b2.rotation.x = 0.3; const b3 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 6), dk); b3.rotation.x = Math.PI / 2; b3.position.set(0, 0.02, -0.4); this.gun.add(b1, b2, b3); this.gun.position.set(0.24, -0.22, -0.5); cam.add(this.gun); this.mflash = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffd080 })); this.mflash.position.set(0, 0.02, -0.55); this.mflash.visible = false; this.gun.add(this.mflash); }
     this.spot = new THREE.SpotLight(0xfff0cc, 0, 38, 0.42, 0.55, 1.2); this.scene.add(this.spot, this.spot.target);
@@ -118,6 +119,7 @@ class Game {
       w.relics.forEach((r, i) => { r.g.visible = !s.rl[i]; r.m.rotation.y = this.t * 1.5; r.m.position.y = 1.1 + Math.sin(this.t * 2 + i) * 0.08; });
       w.ward.forEach((m, i) => m.visible = i < s.lit); w.wardGlow.scale.setScalar(2 + s.lit * 1.5 + Math.sin(this.t * 7) * 0.2); w.wardGlow.material.opacity = 0.2 + s.lit * 0.16;
       if (s.exit) { w.exitLight.visible = true; w.exitLight.scale.setScalar(7 + Math.sin(this.t * 3)); }
+      if (w.sway) w.sway.value = this.t; if (this.fly) { const fp = this.fly.geometry.attributes.position; for (let i = 0; i < fp.count; i++) { fp.setXYZ(i, this.me.x + Math.sin(this.t * 0.3 + i * 12.9) * (6 + (i % 7) * 3), 0.6 + (i % 5) * 0.5 + Math.sin(this.t * 0.7 + i) * 0.3, this.me.z + Math.cos(this.t * 0.25 + i * 7.3) * (6 + (i % 5) * 4)); } fp.needsUpdate = true; this.fly.material.opacity = 0.5 + 0.4 * Math.sin(this.t * 2); }
       w.moon.position.set(this.me.x - 140, 150, this.me.z - 150); w.moon.lookAt(cam.position); w.stars.position.copy(cam.position); w.ring.position.x = SIM.SZ / 2;
       this.hud(me, op, s);
     }
