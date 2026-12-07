@@ -115,7 +115,8 @@ button{font:inherit;color:inherit}
 #help{position:fixed;inset:0;z-index:31}
 @media (max-height:500px){#credits{position:static;margin-top:10px}#ctrls,#ctrlsH{display:none}#meters{bottom:8px}#subs{bottom:24%}#title{font-size:32px}#sub{margin-bottom:12px}.btn{padding:8px 12px;margin:5px 0}.h{margin:10px 0 4px}#ctrls{display:none}#subs{font-size:14px}}
 html.touch #cross{display:none}
-html.touch #prompt{top:auto;bottom:calc(38% + env(safe-area-inset-bottom))}
+html.touch #prompt{top:40%;bottom:auto}
+@media (max-height:500px){html.touch #obj div{display:none}html.touch #obj{max-width:40vw}}
 html.touch #hint{display:none}
 html.touch #meters{right:auto;left:calc(50% - 60px);bottom:calc(10px + env(safe-area-inset-bottom))}
 html.touch #obj{left:calc(140px + env(safe-area-inset-left));font-size:11px}
