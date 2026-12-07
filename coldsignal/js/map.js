@@ -130,7 +130,7 @@ export function buildMap() {
   note(0, 17, 39); note(1, 3, 16); note(2, 7, 24); note(3, 27, 23); note(4, 34, 16); note(5, 32, 38); note(6, 47, 2); note(7, 26, 4); note(8, 11, 7); note(9, 19, 14);
 
   // ---------------- VENTS (monster-only shortcuts). Pairs connected through the ducts: any vent links to all others.
-  for (const [x, z] of [[3, 7], [26, 3], [43, 3], [10, 20], [5, 36], [24, 21], [14, 16], [31, 30], [34, 41], [20, 34], [51, 4]]) vents.push({ id: vents.length, x, z });
+  for (const [x, z] of [[3, 7], [26, 3], [43, 3], [10, 20], [5, 36], [24, 21], [13, 16], [31, 30], [34, 41], [20, 34], [51, 4]]) vents.push({ id: vents.length, x, z });
 
   // ---------------- LAMPS
   const L = (x, z, o) => lamp(x, z, o);
