@@ -52,7 +52,7 @@ export class Net {
     this.mode = 'p2p-join'; this.onstatus('Contacting the signalling broker…'); const Peer = await loadPeer();
     await new Promise((res, rej) => { const p = this.peer = new Peer(); p.on('open', res); p.on('error', e => rej(new Error(e.type === 'peer-unavailable' ? 'No such room' : 'Broker error: ' + e.type))); setTimeout(() => rej(new Error('Broker timed out')), 12000); });
     this.onstatus('Finding the room…');
-    await new Promise((res, rej) => { const c = this.conn = this.peer.connect('hollowhours-' + code.trim().toUpperCase(), { reliable: false, serialization: 'json' }); c.on('open', res); c.on('data', m => this.emit(m)); c.on('close', () => this.emit({ t: 'left' })); this.peer.on('error', e => rej(new Error(e.type === 'peer-unavailable' ? 'No such room' : 'Connection error: ' + e.type))); setTimeout(() => rej(new Error('Could not reach that room')), 15000); });
+    await new Promise((res, rej) => { const c = this.conn = this.peer.connect('hollowhours-' + code.trim().toUpperCase(), { reliable: true, serialization: 'json' }); c.on('open', res); c.on('data', m => this.emit(m)); c.on('close', () => this.emit({ t: 'left' })); this.peer.on('error', e => rej(new Error(e.type === 'peer-unavailable' ? 'No such room' : 'Connection error: ' + e.type))); setTimeout(() => rej(new Error('Could not reach that room')), 15000); });
   }
   // ---- dedicated server
   wsConnect(url, first) {

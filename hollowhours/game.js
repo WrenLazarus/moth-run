@@ -117,7 +117,7 @@ function startGame(seed, role) {
   G = new Session(seed, role); pitch = 0; wantFlash = true;
   const sv = role === 's';
   $('br-t').textContent = sv ? 'YOU ARE THE SURVIVOR' : 'YOU ARE THE MONSTER'; $('br-t').style.color = sv ? '#cfe3d4' : '#d96a5a';
-  $('br-b').innerHTML = sv ? 'Find <b>5 fuses</b> in the dark halls and carry them to the <b>generator</b> in the central hall (<b>E</b>). Then run for the <b>exit gate</b>.<br>Your flashlight is <b>F</b>, run is <b>Shift</b>. Keep your <b>sanity</b> up: stay near lamps, avoid the dark, avoid <i>it</i>.<br>Something is walking the halls. Do not trust everything you see.'
+  $('br-b').innerHTML = sv ? 'Find <b>5 fuses</b> in the dark halls and carry them to the <b>generator</b> in the central hall (<b>E</b>). Then run for the <b>exit gate</b>.<br>Your flashlight is <b>F</b> (it recharges while off), run is <b>Shift</b>. Keep your <b>sanity</b> up: stay near lamps, avoid the dark, avoid <i>it</i>.<br>Something is walking the halls. Do not trust everything you see.'
     : 'The Survivor is somewhere in the halls, afraid, and getting more afraid. <b>Click</b> to strike (3 hits). <b>Shift</b> to sprint. <b>Q</b> shriek · <b>R</b> mirage · <b>F</b> blackout.<br>Their <b>sanity</b> is your fuel: the lower it falls, the faster you move. Their flashlight stuns you if you stay in the beam.';
   show('brief');
 }

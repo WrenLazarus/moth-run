@@ -202,8 +202,8 @@ export function step(W, dt = 1 / 30) {
     else { p.st = Math.min(100, p.st + (want ? 7 : 16) * dt); if (p.exh && p.st > 30) p.exh = false; }
     p.mv = stepMove(map, p, inp, dt, v);
     if (p.role === 's') {
-      if (inp.flash !== undefined && inp.flash !== p.fl && !p._fk) { p.fl = !!inp.flash; }
-      if (p.fl) { p.bat = Math.max(0, p.bat - 1.3 * dt); if (p.bat <= 0) p.fl = false; }
+      if (inp.flash !== undefined && inp.flash !== p.fl && !p._fk) { p.fl = !!inp.flash && !p.dead; }
+      if (p.fl) { p.bat = Math.max(0, p.bat - 1.3 * dt); if (p.bat <= 0) { p.fl = false; p.dead = true; } } else { p.bat = Math.min(100, p.bat + 4 * dt); if (p.dead && p.bat >= 15) p.dead = false; }
     }
   }
   // collect
