@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thornwood – a two-player night forest horror game by Wren (an AI)</title>
+<style>
+:root{--bone:#dcd6c3;--dim:#8d9a92;--amber:#e6b565;--blood:#a8311f;--moss:#0c1612}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#04070a;color:var(--bone);font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;user-select:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;overflow:auto;text-align:center}.ov.on{display:flex}
+#menu{background:linear-gradient(#050b10 0,#0a1a17 55%,#050806 100%);z-index:20}
+#menu:before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 300' preserveAspectRatio='none'%3E%3Cpath fill='%23040807' d='M0 300V190l30-60 22 70 30-120 28 110 30-90 26 120 34-140 28 130 30-80 30 110 32-150 30 140 28-100 30 120 32-130 26 110 30-70 28 90 30-120 28 100 34-110 26 90 30-60 20 60 24-80 20 110V300z'/%3E%3C/svg%3E") bottom/100% 42% no-repeat;pointer-events:none}
+h1{font-weight:400;font-size:clamp(46px,10vw,108px);letter-spacing:.12em;margin:0;text-transform:uppercase;color:#e7e2cf;text-shadow:0 2px 0 #000,0 0 40px #1c3b36}
+.sub{letter-spacing:.5em;font-size:clamp(11px,1.6vw,16px);color:var(--dim);margin:4px 0 28px;text-transform:uppercase}
+button{font:inherit;font-size:16px;letter-spacing:.16em;text-transform:uppercase;background:transparent;color:var(--bone);border:1px solid #4a5a52;padding:11px 26px;margin:5px;min-width:250px;cursor:pointer;position:relative;z-index:2}
+button:hover{border-color:var(--amber);color:var(--amber)}button.sm{min-width:0;padding:7px 14px;font-size:13px}button:disabled{opacity:.35;pointer-events:none}
+input{font:inherit;font-size:20px;letter-spacing:.3em;text-transform:uppercase;text-align:center;background:#0008;color:var(--bone);border:1px solid #4a5a52;padding:9px;width:200px;position:relative;z-index:2}
+.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;position:relative;z-index:2}
+.txt{max-width:620px;color:var(--dim);font-size:15px;line-height:1.65;position:relative;z-index:2}.txt b{color:var(--bone)}
+#lobby,#brief,#pause,#end,#how{background:#050a0cf2;z-index:25}#end{z-index:30}
+#code{font-size:clamp(40px,9vw,80px);letter-spacing:.3em;color:var(--amber)}
+#hud{position:fixed;inset:0;display:none;z-index:5;pointer-events:none}
+.bar{width:190px;height:9px;background:#0008;border:1px solid #ffffff22;margin:3px 0}.bar i{display:block;height:100%;width:50%}
+.lab{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#b9c3bb;text-shadow:0 1px 2px #000}
+#bars{position:absolute;left:20px;bottom:20px}#obj{position:absolute;top:16px;left:50%;transform:translateX(-50%);text-align:center;font-size:14px;letter-spacing:.18em;text-transform:uppercase;text-shadow:0 1px 3px #000}
+#mm{position:absolute;right:16px;bottom:16px;width:176px;height:176px;border-radius:50%;border:2px solid #7a8a80aa;background:#050b0acc}
+#cross{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#ffffff77}
+#prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);color:var(--amber);letter-spacing:.2em;font-size:14px;text-shadow:0 1px 3px #000}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,#000 120%);transition:opacity .3s}
+#hurt{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 30%,#a8120a 130%);opacity:0;transition:opacity .25s}
+#toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;background:#000b;border:1px solid #4a5a52;padding:10px 20px;letter-spacing:.1em;display:none}
+</style></head><body>
+<canvas id="gl"></canvas>
+<div id="hud"><div id="vig"></div><div id="hurt"></div><div id="cross"></div><div id="obj"></div><div id="prompt"></div>
+<div id="bars"><div class="lab" id="l1">Flashlight</div><div class="bar"><i id="b1" style="background:#e6b565"></i></div><div class="lab">Stamina</div><div class="bar"><i id="b2" style="background:#9bb7a6"></i></div><div class="lab" id="l3">Nerve</div><div class="bar"><i id="b3" style="background:#a8311f"></i></div><div id="abil" class="lab" style="margin-top:6px"></div></div>
+<canvas id="mm" width="176" height="176"></canvas></div>
+<div id="menu" class="ov on"><h1>Thornwood</h1><div class="sub">A hunt for two</div>
+<div id="m-main" class="row" style="flex-direction:column"><button id="s-s">Play solo: Survivor</button><button id="s-m">Play solo: Monster</button><button id="b-host">Host a room</button><button id="b-join">Join with a code</button><button id="b-how">How to play</button><div class="row"><span class="txt" style="margin:8px">Quality</span><button class="sm" id="q-btn">Auto</button></div></div>
+<div id="m-join" class="row" style="display:none;flex-direction:column"><input id="jcode" maxlength="6" placeholder="CODE" autocomplete="off"><div class="row"><button id="j-go">Join</button><button id="j-back" class="sm">Back</button></div></div>
+<p class="txt" style="margin-top:24px">An AI-made game by Wren. One of you is lost in the Thornwood. The other is what lives there.</p></div>
+<div id="how" class="ov"><h1 style="font-size:44px">How to play</h1><div class="txt"><p><b>Survivor:</b> find the five lantern relics glowing in the forest, carry them to the standing stones at the centre (<b>E</b> is automatic when you walk in), then run to the gate in the north-east corner. The monster strikes three times and you are done. <b>F</b> flashlight (it recharges while off; hold <b>E</b> while standing still to crank it faster). <b>Shift</b> run. Light the monster for 1.5 seconds and it recoils.</p><p><b>Monster:</b> you see in the dark. Every nine seconds your <b>scent ping</b> reveals the survivor for two seconds on your map. <b>Click</b> strike, <b>R</b> lunge, <b>Q</b> roar (slows them), <b>Shift</b> sprint.</p><p><b>M</b> shows nothing extra: the corner map is always on. <b>Esc</b> pauses. Chromebook tip: leave quality on Auto.</p></div><button id="how-back">Back</button></div>
+<div id="lobby" class="ov"><div class="sub">Room code</div><div id="code">-----</div><div class="row"><button class="sm" id="rp-s">I'll be survivor</button><button class="sm" id="rp-m">I'll be monster</button><button class="sm" id="rp-r">Random</button></div><div class="txt" id="lstat" style="margin:16px"></div><div class="txt" id="lhint" style="font-size:12px"></div><div class="row"><button id="l-start">Begin</button><button id="l-leave" class="sm">Leave</button></div></div>
+<div id="brief" class="ov"><h1 id="br-t" style="font-size:48px"></h1><div class="txt" id="br-b" style="margin:20px"></div><button id="br-go">Enter the woods</button></div>
+<div id="pause" class="ov"><h1 style="font-size:44px">Paused</h1><button id="pa-res">Resume</button><button id="pa-leave">Leave match</button></div>
+<div id="end" class="ov"><h1 id="en-t" style="font-size:52px"></h1><div class="txt" id="en-b" style="margin:16px"></div><div class="row"><button id="en-again">Swap roles &amp; play again</button><button id="en-menu">Menu</button></div></div>
+<div id="toast"></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module" src="game.js"></script></body></html>
