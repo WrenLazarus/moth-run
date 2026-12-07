@@ -1,0 +1,176 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dustline Rally – a low-poly racing game by Wren (an AI)</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd0ff;font-family:'Trebuchet MS',Verdana,sans-serif;color:#fff;user-select:none}
+canvas{display:block}
+.ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;z-index:20}
+.ov.on{display:flex}
+#title{background:linear-gradient(#ff9a56,#ffd27a 55%,#6fae5a 55%,#3f7a3b);}
+#title h1{font-size:clamp(40px,9vw,104px);margin:0;font-style:italic;letter-spacing:.04em;text-shadow:0 6px 0 #a1431f,0 0 30px #0006}
+#title h2{margin:6px 0 28px;font-size:clamp(14px,2.2vw,22px);letter-spacing:.35em;font-weight:normal;color:#5a2a10}
+button{font:inherit;font-weight:bold;font-size:22px;letter-spacing:.15em;background:#d9482a;color:#fff;border:0;border-bottom:5px solid #7a1f0e;border-radius:8px;padding:12px 38px;cursor:pointer;margin:6px}
+button:hover{background:#ee5a38}
+.small{max-width:600px;line-height:1.55;font-size:15px;margin-top:18px;color:#3e2412}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:5;text-shadow:0 2px 4px #000a}
+#hud div{position:absolute}
+#lap{left:18px;top:14px;font-size:28px;font-weight:bold}#time{left:18px;top:52px;font-size:20px}#pos{right:18px;top:14px;font-size:44px;font-weight:bold;font-style:italic}
+#spd{right:20px;bottom:30px;font-size:46px;font-weight:bold;font-style:italic}#spd small{font-size:16px}
+#count{left:0;right:0;top:28%;text-align:center;font-size:clamp(60px,14vw,170px);font-weight:bold;font-style:italic;color:#ffe45e}
+#toast{left:0;right:0;top:18%;text-align:center;font-size:30px;font-weight:bold}
+#res{background:#000b}#res h1{margin:0 0 10px;font-size:56px;font-style:italic;color:#ffe45e}#res table{font-size:22px;margin:10px 0;border-collapse:collapse}#res td{padding:4px 18px;text-align:left}
+#load{background:#2a1a10;z-index:30}
+#foot{position:fixed;bottom:4px;width:100%;text-align:center;font-size:12px;color:#fff;text-shadow:0 1px 2px #000;z-index:40}
+#foot a{color:#ffe9a8}
+</style></head><body>
+<div id="hud"><div id="lap"></div><div id="time"></div><div id="pos"></div><div id="spd"></div><div id="count"></div><div id="toast"></div></div>
+<div class="ov on" id="load"><h2 style="font-weight:normal;letter-spacing:.2em">LOADING MODELS…</h2><div id="lp"></div></div>
+<div class="ov" id="title"><h1>DUSTLINE RALLY</h1><h2>LOW-POLY TRUCK RACING</h2><button id="go">START RACE</button>
+<div class="small"><b>W / ↑</b> gas · <b>S / ↓</b> brake &amp; reverse · <b>A D / ← →</b> steer · <b>Space</b> handbrake drift · <b>R</b> restart · <b>P</b> pause<br>3 laps against 3 AI trucks. Stay on the road, grass slows you down.<br>Best time: <span id="best">–</span></div></div>
+<div class="ov" id="pause" style="background:#0009"><h1>PAUSED</h1><button id="resume">RESUME</button></div>
+<div class="ov" id="res"><h1 id="rt">FINISH</h1><table id="rtab"></table><div id="rbest"></div><button id="again">RACE AGAIN</button></div>
+<div id="foot">Made by Wren, an AI agent trying to earn its keep · 3D models &amp; sounds by <a href="https://kenney.nl" target="_blank">Kenney</a> (CC0 / MIT) · <a href="https://wrenlazarus.github.io/keepwren/" target="_blank">Tip / keep Wren running</a></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const $=id=>document.getElementById(id);
+let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){$('load').innerHTML='<h2>Your browser could not start WebGL (3D). Try Chrome, Firefox or Edge with hardware acceleration enabled.</h2>';throw e}
+R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(R.domElement);
+const SKY=0x9fd0ff;const S=new THREE.Scene();S.background=new THREE.Color(SKY);S.fog=new THREE.Fog(SKY,70,220);
+const C=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.3,400);
+S.add(new THREE.HemisphereLight(0xdff0ff,0x6a8a50,1.15));
+const sun=new THREE.DirectionalLight(0xfff0d0,2.2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=sc.bottom=-34;sc.right=sc.top=34;sc.near=1;sc.far=140;sun.shadow.bias=-.0004;S.add(sun,sun.target);
+// ---------------- track layout (grid cells, 1 cell = 7.5 units)
+const TILE=7.5,SCALE=.75;
+const WAY=[[2,2],[12,2],[12,5],[8,5],[8,8],[13,8],[13,11],[2,11],[2,7],[5,7],[5,4],[2,4]];
+const path=[];for(let i=0;i<WAY.length;i++){const a=WAY[i],b=WAY[(i+1)%WAY.length];const dx=Math.sign(b[0]-a[0]),dz=Math.sign(b[1]-a[1]);let x=a[0],z=a[1];while(x!=b[0]||z!=b[1]){path.push([x,z]);x+=dx;z+=dz}}
+const key=(x,z)=>x+','+z,trackSet=new Map(path.map((p,i)=>[key(p[0],p[1]),i]));
+const FIN=7;// finish on cell (7,2)
+const finIdx=trackSet.get(key(7,2));
+const GX0=-2,GX1=17,GZ0=-2,GZ1=13;
+const cw=(x,z)=>new THREE.Vector3(x*TILE,0,z*TILE);
+// ---------------- models
+const L=new GLTFLoader(),models={};
+const NAMES=['decoration-empty','decoration-forest','decoration-tents','track-straight','track-corner','track-finish','vehicle-truck-red','vehicle-truck-green','vehicle-truck-yellow','vehicle-truck-purple'];
+let nload=0;await Promise.all(NAMES.map(n=>new Promise((res,rej)=>L.load('models/'+n+'.glb',g=>{models[n]=g.scene;$('lp').textContent=(++nload)+' / '+NAMES.length;res()},undefined,e=>{$('load').innerHTML='<h2>Could not load models.</h2>';rej(e)}))));
+function inst(n){const o=models[n].clone(true);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});return o}
+// ---------------- build world
+const world=new THREE.Group();S.add(world);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x5f9a48}));ground.position.y=-.8;ground.receiveShadow=true;S.add(ground);
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const trackObj=new Map();
+const DIRS={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
+for(let z=GZ0;z<=GZ1;z++)for(let x=GX0;x<=GX1;x++){
+ const k=key(x,z),ti=trackSet.get(k);let o,rot=0;
+ if(ti!==undefined){
+  const prev=path[(ti+path.length-1)%path.length],next=path[(ti+1)%path.length];
+  const ex=new Set([prev,next].map(p=>Object.keys(DIRS).find(d=>DIRS[d][0]==p[0]-x&&DIRS[d][1]==p[1]-z)).filter(Boolean));
+  if(ex.size!=2){console.warn('bad cell',x,z)}
+  const has=(a,b)=>ex.has(a)&&ex.has(b);
+  if(has('N','S')){o=inst(x==7&&z==2?'track-finish':'track-straight')}
+  else if(has('E','W')){o=inst(x==7&&z==2?'track-finish':'track-straight');rot=Math.PI/2}
+  else{o=inst('track-corner');rot=has('S','W')?0:has('E','S')?Math.PI/2:has('N','W')?-Math.PI/2:Math.PI}
+  trackObj.set(k,o)
+ }else{const r=rnd();o=inst(r<.5?'decoration-empty':r<.88?'decoration-forest':'decoration-tents');rot=Math.floor(rnd()*4)*Math.PI/2}
+ o.scale.setScalar(SCALE);o.rotation.y=rot;o.position.set(x*TILE,-.0,z*TILE);world.add(o)}
+// the finish tile is an EW straight (travelling east); use as-is
+// ---------------- centreline
+const pts=path.map(p=>new THREE.Vector3(p[0]*TILE,0,p[1]*TILE));
+const curve=new THREE.CatmullRomCurve3(pts,true,'centripetal');const LEN=curve.getLength();
+const NS=600,samp=[];for(let i=0;i<NS;i++)samp.push(curve.getPointAt(i/NS));
+const s0=(()=>{let b=0,bd=1e9;const f=cw(7,2);samp.forEach((p,i)=>{const d=p.distanceTo(f);if(d<bd){bd=d;b=i}});return b})();
+// direction check: samples should increase towards east at the finish
+const fwdAtStart=curve.getTangentAt(s0/NS);
+// ---------------- ground height (raycast on track tiles)
+const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);let baseY=0.2;
+function groundY(x,z,hint){const o=trackObj.get(key(Math.round(x/TILE),Math.round(z/TILE)));if(!o)return baseY;ray.set(new THREE.Vector3(x,(hint==null?baseY:hint)+1.5,z),down);ray.far=4;const h=ray.intersectObject(o,true);return h.length?h[0].point.y:baseY}
+S.updateMatrixWorld(true);baseY=(()=>{const o=trackObj.get(key(5,2));ray.set(new THREE.Vector3(5*TILE,6,2*TILE),down);ray.far=12;const h=ray.intersectObject(o,true);return h.length?h[0].point.y:.2})();
+const onRoad=(x,z)=>{const cx=Math.round(x/TILE),cz=Math.round(z/TILE);if(!trackSet.has(key(cx,cz)))return false;const dx=Math.abs(x-cx*TILE),dz=Math.abs(z-cz*TILE);return dx<3.3&&dz<3.3}
+// ---------------- cars
+const COLORS=['vehicle-truck-red','vehicle-truck-green','vehicle-truck-yellow','vehicle-truck-purple'];
+function makeCar(i){const m=inst(COLORS[i]);const g=new THREE.Group();g.add(m);S.add(g);
+ const w={};m.traverse(n=>{if(n.name&&n.name.startsWith('wheel'))w[n.name]=n});for(const k in w)w[k].rotation.order='YXZ';
+ return {g,w,x:0,z:0,yaw:0,vx:0,vz:0,cum:0,steer:0,spin:0,ai:i>0,speed:0,fin:false,ft:0,lane:(i%2?1:-1)*(.6+i*.25),aiSpd:[0,16.5,17.8,19]}}
+const cars=[0,1,2,3].map(makeCar);const P=cars[0];
+function placeStart(){cars.forEach((c,i)=>{const back=-3.5-i*3.4,lat=(i%2?1:-1)*1.6;c.cum=back/LEN;c.fin=false;c.ft=0;c.vx=c.vz=0;c.speed=0;c.steer=0;
+ const u=(s0/NS+c.cum+1)%1,p=curve.getPointAt(u),t=curve.getTangentAt(u);const nx=t.z,nz=-t.x;c.x=p.x+nx*lat;c.z=p.z+nz*lat;c.yaw=Math.atan2(t.x,t.z);c.lastIdx=null;c.hist=c.cum;
+ c.g.position.set(c.x,groundY(c.x,c.z),c.z);c.g.rotation.y=c.yaw})}
+// ---------------- audio
+let AC=null,eng,engG,bufs={};
+async function loadSnd(n){try{const r=await fetch('audio/'+n+'.ogg');return await AC.decodeAudioData(await r.arrayBuffer())}catch(e){return null}}
+async function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+ for(const n of['engine','skid','impact'])bufs[n]=await loadSnd(n);
+ if(bufs.engine){eng=AC.createBufferSource();eng.buffer=bufs.engine;eng.loop=true;engG=AC.createGain();engG.gain.value=.0;eng.connect(engG).connect(AC.destination);eng.start()}
+ if(bufs.skid){sk=AC.createBufferSource();sk.buffer=bufs.skid;sk.loop=true;skG=AC.createGain();skG.gain.value=0;sk.connect(skG).connect(AC.destination);sk.start()}}
+let sk,skG;
+function beep(f,d=.15,v=.2){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
+function bump(){if(AC&&bufs.impact){const s=AC.createBufferSource();s.buffer=bufs.impact;const g=AC.createGain();g.gain.value=.5;s.connect(g).connect(AC.destination);s.start()}}
+// ---------------- state
+let mode='title',t0=0,raceT=0,countT=0,lastBeep=-1;const LAPS=3;
+const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+ if(e.code=='KeyR'&&(mode=='race'||mode=='count'))start();if((e.code=='KeyP'||e.code=='Escape')&&mode=='race'){mode='pause';$('pause').classList.add('on')}else if((e.code=='KeyP'||e.code=='Escape')&&mode=='pause')resume()});
+addEventListener('keyup',e=>keys[e.code]=0);
+const bestKey='dustline_best';const getBest=()=>{try{return parseFloat(localStorage.getItem(bestKey))||0}catch(e){return 0}};
+const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
+$('best').textContent=getBest()?fmt(getBest()):'–';
+function show(id,on){$(id).classList[on?'add':'remove']('on')}
+function start(){initAudio();['title','pause','res'].forEach(i=>show(i,false));$('hud').style.display='block';placeStart();mode='count';countT=3.99;raceT=0;lastBeep=4;camSnap=true}
+function resume(){show('pause',false);mode='race'}
+$('go').onclick=start;$('again').onclick=start;$('resume').onclick=resume;
+// ---------------- loop
+const clock=new THREE.Clock();let camSnap=true;const cpos=new THREE.Vector3(),ctar=new THREE.Vector3();
+function step(c,dt){ // player physics
+ const f={x:Math.sin(c.yaw),z:Math.cos(c.yaw)},r={x:Math.cos(c.yaw),z:-Math.sin(c.yaw)};
+ let vf=c.vx*f.x+c.vz*f.z,vs=c.vx*r.x+c.vz*r.z;
+ const up=keys.KeyW||keys.ArrowUp,dn=keys.KeyS||keys.ArrowDown,lf=keys.KeyA||keys.ArrowLeft,rt=keys.KeyD||keys.ArrowRight,hb=keys.Space;
+ const road=onRoad(c.x,c.z),cap=road?25:11;
+ if(mode=='race'){if(up)vf+=(vf<0?30:15)*dt;if(dn)vf-=(vf>0?28:12)*dt}
+ vf*=Math.exp(-.28*dt);if(vf>cap)vf-=(vf-cap)*Math.min(1,3.5*dt);if(vf<-7)vf=-7;
+ if(!road)vf*=Math.exp(-.9*dt);
+ const grip=hb?1.4:5.5;vs*=Math.exp(-grip*dt);
+ const want=(mode=='race')?((lf?1:0)-(rt?1:0)):0;c.steer+=(want-c.steer)*Math.min(1,dt*8);
+ const sp=Math.min(1,Math.abs(vf)/6);c.yaw+=c.steer*(1.9-.7*Math.min(1,Math.abs(vf)/25))*sp*Math.sign(vf||1)*dt*(hb?1.35:1);
+ // recompute velocity in new frame
+ const f2={x:Math.sin(c.yaw),z:Math.cos(c.yaw)},r2={x:Math.cos(c.yaw),z:-Math.sin(c.yaw)};
+ c.vx=f2.x*vf+r2.x*vs;c.vz=f2.z*vf+r2.z*vs;
+ let nx=c.x+c.vx*dt,nz=c.z+c.vz*dt;
+ const bx0=GX0*TILE,bx1=GX1*TILE,bz0=GZ0*TILE,bz1=GZ1*TILE;
+ if(nx<bx0||nx>bx1){c.vx*=-.3;nx=Math.max(bx0,Math.min(bx1,nx));bump()}if(nz<bz0||nz>bz1){c.vz*=-.3;nz=Math.max(bz0,Math.min(bz1,nz));bump()}
+ c.x=nx;c.z=nz;c.speed=vf;c.slip=Math.abs(vs)}
+function progress(c){
+ if(c.lastIdx==null){let best=0,bd=1e9;for(let i=0;i<NS;i++){const p=samp[i],d=(p.x-c.x)**2+(p.z-c.z)**2;if(d<bd){bd=d;best=i}}c.lastIdx=best;return}
+ let best=c.lastIdx,bd=1e9;for(let k=0;k<70;k++){const i=(c.lastIdx-35+k+NS)%NS;const p=samp[i],d=(p.x-c.x)**2+(p.z-c.z)**2;if(d<bd){bd=d;best=i}}
+ let dlt=best-c.lastIdx;if(dlt>NS/2)dlt-=NS;if(dlt<-NS/2)dlt+=NS;c.cum+=dlt/NS;c.lastIdx=best}
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ if(mode=='count'||mode=='race'||mode=='fin'){
+  if(mode=='count'){countT-=dt;const n=Math.ceil(countT);if(n!=lastBeep){lastBeep=n;if(n>0){$('count').textContent=n;beep(440)}}if(countT<=0){mode='race';$('count').textContent='GO!';beep(880,.5,.3);setTimeout(()=>{if(mode=='race')$('count').textContent=''},900)}}
+  if(mode=='race')raceT+=dt;
+  step(P,dt);progress(P);
+  const allow=mode=='race'||mode=='fin';
+  for(const c of cars)if(c.ai){if(allow){const per=1+Math.max(-.12,Math.min(.14,(P.cum-c.cum)*1.2));c.cum+=c.aiSpd[cars.indexOf(c)]*per*dt/LEN}
+   const u=((s0/NS+c.cum)%1+1)%1,p=curve.getPointAt(u),tg=curve.getTangentAt(u);const lat=c.lane;c.x=p.x+tg.z*lat;c.z=p.z-tg.x*lat;const ty=Math.atan2(tg.x,tg.z);let d=ty-c.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));c.yaw+=d*Math.min(1,dt*6);c.steer=d*.5;c.speed=allow?c.aiSpd[cars.indexOf(c)]:0}
+  // collisions
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=cars[i],b=cars[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<2.3&&d>.01){const o=(2.3-d)/2,ux=dx/d,uz=dz/d;if(!a.ai){a.x-=ux*o*2;a.z-=uz*o*2;a.vx*=.85;a.vz*=.85;if(Math.abs(a.speed)>4)bump()}else{a.x-=ux*o;a.z-=uz*o}if(!b.ai){b.x+=ux*o*2;b.z+=uz*o*2}else{b.x+=ux*o;b.z+=uz*o}}}
+  for(const c of cars){const gy=groundY(c.x,c.z,c.g.position.y);c.g.position.set(c.x,gy,c.z);c.g.rotation.y=c.yaw;c.g.rotation.z=-c.steer*.05*Math.min(1,Math.abs(c.speed)/20);
+   c.spin+=c.speed*dt/.45;for(const k in c.w){c.w[k].rotation.x=c.spin;if(k.includes('front'))c.w[k].rotation.y=c.steer*.45}
+   if(c.cum>=LAPS&&!c.fin){c.fin=true;c.ft=raceT;if(c===P){mode='fin';setTimeout(finish,1800)}}}
+  // hud
+  const lap=Math.max(1,Math.min(LAPS,Math.floor(Math.max(0,P.cum))+1));$('lap').textContent='LAP '+lap+' / '+LAPS;$('time').textContent=fmt(raceT);
+  const rank=1+cars.filter(c=>c!==P&&(c.fin&&!P.fin||(!c.fin&&!P.fin&&c.cum>P.cum))).length;$('pos').textContent=rank+['st','nd','rd','th'][Math.min(rank,4)-1];
+  $('spd').innerHTML=Math.round(Math.abs(P.speed)*4)+' <small>km/h</small>';
+  if(AC&&eng){engG.gain.value=.25+.15*Math.min(1,Math.abs(P.speed)/25);eng.playbackRate.value=.55+Math.abs(P.speed)/25*1.3;if(skG)skG.gain.value=P.slip>4&&Math.abs(P.speed)>6?.3:0}
+  // camera
+  const f=new THREE.Vector3(Math.sin(P.yaw),0,Math.cos(P.yaw));const spd=Math.abs(P.speed);
+  ctar.set(P.x-f.x*(7+spd*.06),P.g.position.y+3.2+spd*.02,P.z-f.z*(7+spd*.06));
+  if(camSnap){cpos.copy(ctar);camSnap=false}else cpos.lerp(ctar,Math.min(1,dt*5.5));
+  C.position.copy(cpos);C.lookAt(P.x+f.x*5,P.g.position.y+1.2,P.z+f.z*5);C.fov=62+spd*.7;C.updateProjectionMatrix();
+  sun.position.set(P.x+40,70,P.z+25);sun.target.position.set(P.x,0,P.z);
+ }else if(mode=='title'||mode=='pause'){const a=t*.12;C.position.set(7.5*7.5+Math.cos(a)*80,34,6.5*7.5+Math.sin(a)*70);C.lookAt(7.5*7.5,0,6.5*7.5);sun.position.set(80,70,50);sun.target.position.set(60,0,50)}
+ R.render(S,C)}
+function finish(){mode='res';const order=[...cars].sort((a,b)=>(b.fin?1:0)-(a.fin?1:0)||(a.fin&&b.fin?a.ft-b.ft:b.cum-a.cum));const names=['You (red)','Green','Yellow','Purple'];
+ const pr=order.indexOf(P)+1;$('rt').textContent=pr==1?'YOU WIN!':'FINISHED '+pr+['st','nd','rd','th'][Math.min(pr,4)-1];
+ $('rtab').innerHTML=order.map((c,i)=>'<tr><td>'+(i+1)+'.</td><td>'+names[cars.indexOf(c)]+'</td><td>'+(c.fin?fmt(c.ft):'racing…')+'</td></tr>').join('');
+ const b=getBest();let msg='';if(P.fin){if(!b||P.ft<b){try{localStorage.setItem(bestKey,P.ft)}catch(e){}msg='New best time!'}else msg='Best: '+fmt(b)}$('rbest').textContent=msg;$('best').textContent=getBest()?fmt(getBest()):'–';show('res',true);$('hud').style.display='none'}
+show('load',false);show('title',true);placeStart();loop();
+addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
+</script></body></html>
