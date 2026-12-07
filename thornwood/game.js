@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TOUCH, initTouch } from '../shared/touch.js';
 import * as SIM from './sim.js';
 import { buildWorld } from './world.js';
 import { Net } from './net.js';
@@ -93,7 +94,7 @@ class Game {
   update(dt, s) {
     const me = this.sv ? s.s : s.m, op = this.sv ? s.m : s.s, sv = this.sv;
     if (this.playing && !this.over) { const inp = { f: (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), s: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), yaw: this.yaw, run: !!keys.ShiftLeft || !!keys.ShiftRight, x: this.me.x, z: this.me.z, fire: this.fire };
-      this.gcd -= dt; this.shotT = Math.max(0, this.shotT - dt); if (sv) { inp.flash = wantFlash; inp.act = !!keys.KeyE; if (mouseDown && this.gcd <= 0 && document.pointerLockElement) { this.gcd = 0.32; if (me.ammo > 0 && me.stun <= 0) { this.fire = (this.fire + 1) % 1e6; inp.fire = this.fire; this.recoil = 1; this.mflash.visible = true; this.flashL.intensity = 8; setTimeout(() => { this.mflash.visible = false; this.flashL.intensity = 0; }, 50); this.pitch += 0.015; } else snd.dry(); } } else { inp.atk = mouseDown; inp.q = !!keys.KeyQ; inp.r = !!keys.KeyR; }
+      this.gcd -= dt; this.shotT = Math.max(0, this.shotT - dt); if (sv) { inp.flash = wantFlash; inp.act = !!keys.KeyE; if (mouseDown && this.gcd <= 0 && (document.pointerLockElement || TOUCH)) { this.gcd = 0.32; if (me.ammo > 0 && me.stun <= 0) { this.fire = (this.fire + 1) % 1e6; inp.fire = this.fire; this.recoil = 1; this.mflash.visible = true; this.flashL.intensity = 8; setTimeout(() => { this.mflash.visible = false; this.flashL.intensity = 0; }, 50); this.pitch += 0.015; } else snd.dry(); } } else { inp.atk = mouseDown; inp.q = !!keys.KeyQ; inp.r = !!keys.KeyR; }
       this.sendT -= dt; if (this.sendT <= 0 || flashEdge) { this.sendT = 1 / 30; flashEdge = false; net.send({ t: 'in', i: inp }); }
       // prediction
       if (me.stun <= 0 && me.lunge) { SIM.move(this.map, this.me, -Math.sin(this.yaw) * 11 * dt, -Math.cos(this.yaw) * 11 * dt); } else if (me.stun <= 0 && Math.hypot(inp.f, inp.s) > 0.05 && me.v > 0) { const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), cx = Math.cos(this.yaw), cz = -Math.sin(this.yaw), l = Math.max(1, Math.hypot(inp.f, inp.s)); SIM.move(this.map, this.me, (fx * inp.f + cx * inp.s) / l * me.v * dt, (fz * inp.f + cz * inp.s) / l * me.v * dt); this.stepT -= dt * me.v; if (this.stepT <= 0) { this.stepT = 2.6; snd.step(me.v > 5.5 ? 1.6 : 1); } this.bob += dt * me.v * 1.7; }
@@ -148,3 +149,9 @@ class Game {
     g.restore(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(R, R - 7); g.lineTo(R - 5, R + 5); g.lineTo(R + 5, R + 5); g.fill();
   }
 }
+// ---- touch screens (phones/tablets): joystick + drag-look + role buttons, no pointer lock (see ../shared/touch.js)
+initTouch({ active: () => G && G.playing && !G.over && !document.querySelector('.ov.on'), look: (dy, dp) => { G.yaw -= dy; G.pitch = Math.max(-1.3, Math.min(1.3, G.pitch - dp)); },
+  buttons: () => G && G.role === 'm' ? [{ label: 'Strike', mouse: true, big: true }, { label: 'Lunge', key: 'KeyR' }, { label: 'Roar', key: 'KeyQ' }, { label: 'Sprint', key: 'ShiftLeft', toggle: true }]
+    : [{ label: 'Shoot', mouse: true, big: true }, { label: 'Light', key: 'KeyF' }, { label: 'Crank (hold)', key: 'KeyE' }, { label: 'Run', key: 'ShiftLeft', toggle: true }],
+  pause: () => show('pause'),
+  css: '#bars{left:50%!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;transform:translateX(-50%) scale(.85);transform-origin:bottom center}#mm{top:calc(10px + env(safe-area-inset-top))!important;right:calc(10px + env(safe-area-inset-right))!important;bottom:auto!important;width:110px!important;height:110px!important}' });

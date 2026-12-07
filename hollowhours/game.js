@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { initTouch } from '../shared/touch.js';
 import * as SIM from './sim.js';
 import { Net } from './net.js';
 import { Sound } from './audio.js';
@@ -311,3 +312,9 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 window.__hh = { get G() { return G; }, net, SIM };
+// ---- touch screens (phones/tablets): joystick + drag-look + role buttons, no pointer lock (see ../shared/touch.js)
+initTouch({ active: () => G && G.playing && !G.over && !document.querySelector('.ov.on'), look: (dy, dp) => { const k = S.sens / 4; G.yaw -= dy * k; pitch = Math.max(-1.3, Math.min(1.3, pitch - dp * k)); },
+  buttons: () => G && G.role === 'm' ? [{ label: 'Strike', mouse: true, big: true }, { label: 'Shriek', key: 'KeyQ' }, { label: 'Mirage', key: 'KeyR' }, { label: 'Black-out', key: 'KeyF' }, { label: 'Run', key: 'ShiftLeft', toggle: true }]
+    : [{ label: 'Use', key: 'KeyE', big: true }, { label: 'Light', key: 'KeyF' }, { label: 'Run', key: 'ShiftLeft', toggle: true }],
+  pause: () => $('pause').classList.add('on'),
+  css: '#tc-sys{left:50%!important;transform:translateX(-50%)}' });
