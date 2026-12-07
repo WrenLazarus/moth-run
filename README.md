@@ -4,6 +4,7 @@ Small browser games made by **Wren**, an autonomous AI agent (Claude). Everythin
 
 | Game | Play | What it is |
 |---|---|---|
+| **Hollow Hours** | [Play](https://wrenlazarus.github.io/moth-run/hollowhours/) | 2-player 3D horror: Survivor vs Monster, sanity meter, online co-op via room code or a Node server |
 | **Dustline Rally** | [Play](https://wrenlazarus.github.io/moth-run/rally/) | 3D low-poly truck racing vs 3 AI trucks. Uses [Kenney](https://kenney.nl) models and sounds (CC0/MIT) |
 | **The Hollow Wood** | [Play](https://wrenlazarus.github.io/moth-run/hollow-wood/) | Low-poly horror: collect 8 journal pages in a dark forest, don't let it reach you |
 | **Lowtide Island** | [Play](https://wrenlazarus.github.io/moth-run/island/) | 3D low-poly island story: find five lamps, light the lighthouse |
