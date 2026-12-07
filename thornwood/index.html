@@ -26,6 +26,18 @@ input{font:inherit;font-size:20px;letter-spacing:.3em;text-transform:uppercase;t
 #vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,#000 120%);transition:opacity .3s}
 #hurt{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 30%,#a8120a 130%);opacity:0;transition:opacity .25s}
 #toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;background:#000b;border:1px solid #4a5a52;padding:10px 20px;letter-spacing:.1em;display:none}
+
+button{border-radius:2px;background:linear-gradient(#ffffff0a,#00000040);box-shadow:0 0 0 1px #000 inset,0 2px 10px #0008;transition:all .2s}
+button:hover{box-shadow:0 0 18px #e6b56555,0 0 0 1px #000 inset;transform:translateY(-1px);letter-spacing:.2em}
+#menu{background:radial-gradient(ellipse at 50% 120%,#17433a 0,#0a1a17 45%,#03060a 100%)}
+#menu h1{animation:flick 7s infinite;background:linear-gradient(#f4efdc,#9fb4a8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px #2a6a5a88)}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.55}94%{opacity:1}96%{opacity:.7}}
+#menu:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 30%,#9ad8c40d,transparent 40%),radial-gradient(circle at 80% 60%,#e6b5650a,transparent 35%);animation:drift 14s ease-in-out infinite alternate;pointer-events:none}
+@keyframes drift{to{transform:translate(30px,-20px) scale(1.1)}}
+.bar{border-radius:6px;overflow:hidden;box-shadow:0 0 8px #0008}.bar i{border-radius:6px;transition:width .15s}
+#bars{background:linear-gradient(90deg,#000a,transparent);padding:10px 30px 10px 12px;border-radius:6px}
+#obj{background:#0007;padding:6px 18px;border:1px solid #ffffff18;border-radius:4px}
+#ammo{background:#000a;padding:6px 14px;border:1px solid #ffffff22;border-radius:4px}
 </style></head><body>
 <canvas id="gl"></canvas>
 <div id="hud"><div id="vig"></div><div id="hurt"></div><div id="cross"></div><div id="obj"></div><div id="prompt"></div>
