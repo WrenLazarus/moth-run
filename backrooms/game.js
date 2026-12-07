@@ -22,14 +22,14 @@ function buildMon(kind) {
   const { SU } = models; let obj, clips, mat, xb = false;
   if (kind === 'hound' && models.bug) { obj = SU.clone(models.bug.scene); clips = models.bug.animations; mat = new THREE.MeshStandardMaterial({ color: 0x15110c, roughness: .35, metalness: .1 }); }
   else if (models.g) { obj = SU.clone(models.g.scene); clips = models.g.animations; xb = true;
-    mat = kind === 'smiler' ? new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: .82 }) : new THREE.MeshStandardMaterial({ color: 0xcdb9a2, roughness: .55, metalness: 0 }); }
+    mat = kind === 'smiler' ? new THREE.MeshStandardMaterial({ color: 0x050403, roughness: .9, transparent: true, opacity: .9, depthWrite: false }) : new THREE.MeshStandardMaterial({ color: 0xcdb9a2, roughness: .55, metalness: 0 }); }
   else return fallback();
   obj.traverse(o => { if (o.isMesh) { o.material = mat; o.frustumCulled = false; } });
   let s; if (xb) { s = KINDS[kind].h / 1.8; obj.scale.setScalar(s); if (kind === 'skin') { obj.scale.x *= .78; obj.scale.z *= .78; } } // Xbot is 1.8 m with feet at 0 (skinned bbox is unreliable)
   else { obj.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(obj), h = bb.max.y - bb.min.y || 1; s = KINDS[kind].h / h; obj.scale.multiplyScalar(s); obj.position.y -= bb.min.y * s; }
   const w = new THREE.Group(); w.add(obj); grp.add(w);
-  if (kind === 'smiler') { let head = null; obj.traverse(o => { if (o.isBone && /Head$/.test(o.name)) head = o; }); const f = new THREE.Mesh(new THREE.PlaneGeometry(.34, .26), new THREE.MeshBasicMaterial({ map: smileTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
-    if (head) { f.scale.setScalar(1 / (.01 * s)); f.position.set(0, 9, 11); head.add(f); } else { f.position.set(0, KINDS[kind].h * .9, .2); w.add(f); } }
+  if (kind === 'smiler') { let head = null; obj.traverse(o => { if (o.isBone && /Head$/.test(o.name)) head = o; }); const f = new THREE.Mesh(new THREE.PlaneGeometry(.44, .33), new THREE.MeshBasicMaterial({ map: smileTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
+    if (head) { f.scale.setScalar(1 / (.01 * s)); f.position.set(0, 8, 14); f.renderOrder = 2; head.add(f); } else { f.position.set(0, KINDS[kind].h * .9, .2); w.add(f); } }
   if (clips && clips.length) { m.mixer = new THREE.AnimationMixer(obj); const f = re => clips.find(c => re.test(c.name)); const pick = { idle: f(/idle/i) || clips[0], walk: f(/walk/i) || f(/run/i) || f(/idle/i) || clips[0], run: f(/run/i) || f(/walk/i) || clips[0] }; for (const k in pick) m.acts[k] = m.mixer.clipAction(pick[k]); m.mixer.clipAction(pick.idle).play(); m.cur = m.acts.idle; }
   return m;
 }
@@ -118,7 +118,7 @@ class Game {
     this.lights = [0, 1, 2, 3, 4, 5].map(() => { const l = new THREE.PointLight(0xffefc0, 0, 9, 2); sc.add(l); return l; });
     const sp = open.filter(([x, y]) => Math.hypot(x - 1, y - 1) < 4)[0] || open[0]; this.p = { x: (sp[0] + .5) * TS, z: (sp[1] + .5) * TS, yaw: 0, st: 100, san: 100, v: 0 }; this.pitch = 0;
     const far = [...open].sort((a, b) => Math.hypot(b[0] - sp[0], b[1] - sp[1]) - Math.hypot(a[0] - sp[0], a[1] - sp[1])); const ex = far[0]; this.exit = { x: (ex[0] + .5) * TS, z: (ex[1] + .5) * TS };
-    const door = exitDoor(); door.position.set(this.exit.x, 0, this.exit.z); sc.add(door); const el = new THREE.PointLight(0x35e87a, 6, 8, 2); el.position.set(this.exit.x, 2.6, this.exit.z); sc.add(el); this.door = door;
+    const door = exitDoor(); door.position.set(this.exit.x, 0, this.exit.z); door.rotation.y = Math.atan2(this.p.x - this.exit.x, this.p.z - this.exit.z); sc.add(door); const el = new THREE.PointLight(0x35e87a, 6, 8, 2); el.position.set(this.exit.x, 2.6, this.exit.z); sc.add(el); this.door = door;
     const pick = (n, col, geo) => { const a = []; for (let i = 0; i < n; i++) { const c = open[Math.floor(this.r() * open.length)]; const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: .6 })); m.position.set((c[0] + .5) * TS, 0.9, (c[1] + .5) * TS); sc.add(m); a.push(m); } return a; };
     this.cards = pick(3, 0xffd23a, new THREE.BoxGeometry(.3, .02, .2)); this.water = pick(6, 0x6ad0ff, new THREE.CylinderGeometry(.06, .07, .22, 8)); this.have = 0;
     const ks = ['smiler', 'skin', 'hound', 'skin', 'hound']; this.ents = ks.map((kind, n) => { const m = buildMon(kind), c = far[Math.floor(far.length * (.25 + .12 * n))] || far[0]; sc.add(m.grp); return Object.assign(m, { kind, x: (c[0] + .5) * TS, z: (c[1] + .5) * TS, state: 'patrol', state0: 'patrol', path: null, pt: 0, lost: 0 }); });
