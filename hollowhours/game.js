@@ -317,4 +317,4 @@ initTouch({ active: () => G && G.playing && !G.over && !document.querySelector('
   buttons: () => G && G.role === 'm' ? [{ label: 'Strike', mouse: true, big: true }, { label: 'Shriek', key: 'KeyQ' }, { label: 'Mirage', key: 'KeyR' }, { label: 'Black-out', key: 'KeyF' }, { label: 'Run', key: 'ShiftLeft', toggle: true }]
     : [{ label: 'Use', key: 'KeyE', big: true }, { label: 'Light', key: 'KeyF' }, { label: 'Run', key: 'ShiftLeft', toggle: true }],
   pause: () => $('pause').classList.add('on'),
-  css: '#tc-sys{left:50%!important;transform:translateX(-50%)}' });
+  css: '#tc-sys{top:calc(132px + env(safe-area-inset-top))!important;left:calc(16px + env(safe-area-inset-left))!important}#obj{max-width:42vw!important;font-size:13px!important}#abil{bottom:auto!important;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%) scale(.55)!important;transform-origin:top center}' });
