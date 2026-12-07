@@ -26,25 +26,25 @@ const sun=new THREE.DirectionalLight(0xffc890,1.1);sun.position.set(-60,40,-30);
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const H=(x,z)=>{const d=Math.hypot(x,z);const m=Math.max(0,1-d/70);return m*m*(3.5+6*Math.sin(x*.07)*Math.cos(z*.06)+8*Math.exp(-(((x-18)**2+(z+12)**2)/260)))-1.2};
 // terrain
-const g=new THREE.PlaneGeometry(180,180,90,90);g.rotateX(-Math.PI/2);const p=g.attributes.position;const col=[];
+const g=new THREE.PlaneGeometry(180,180,220,220);g.rotateX(-Math.PI/2);const p=g.attributes.position;const col=[];
 for(let i=0;i<p.count;i++){const y=H(p.getX(i),p.getZ(i));p.setY(i,y);const c=new THREE.Color(y<.3?0xe6d29b:y<6?0x6aa84f:y<10?0x7f8f5a:0xb9b2a0);c.offsetHSL(0,0,(rnd()-.5)*.06);col.push(c.r,c.g,c.b)}
 g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
 S.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true})));
 const sea=new THREE.Mesh(new THREE.PlaneGeometry(600,600).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x3b7fb0,transparent:true,opacity:.85}));sea.position.y=-.2;S.add(sea);
 // trees & rocks
 const trunkM=new THREE.MeshLambertMaterial({color:0x6b4a2b,flatShading:true}),leafM=new THREE.MeshLambertMaterial({color:0x2f7d4a,flatShading:true}),rockM=new THREE.MeshLambertMaterial({color:0x8a8a90,flatShading:true});
-const solids=[];
-for(let i=0;i<160;i++){const x=(rnd()-.5)*140,z=(rnd()-.5)*140,y=H(x,z);if(y<.8||y>8||Math.hypot(x-18,z+12)<6)continue;
- if(rnd()<.75){const t=new THREE.Group();const tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,2,5),trunkM);tr.position.y=1;const l=new THREE.Mesh(new THREE.ConeGeometry(1.3,3.5,6),leafM);l.position.y=3.4;t.add(tr,l);const s=.8+rnd()*.8;t.scale.setScalar(s);t.position.set(x,y,z);S.add(t);solids.push([x,z,.6*s])}
- else{const r=new THREE.Mesh(new THREE.DodecahedronGeometry(.8+rnd()),rockM);r.position.set(x,y+.3,z);r.rotation.set(rnd()*3,rnd()*3,0);S.add(r);solids.push([x,z,1])}}
+const solids=[];const spots=[[-10,35,5],[18,-12,7]];const free=(x,z,r)=>spots.every(([a,b,c])=>Math.hypot(x-a,z-b)>r+c);
+for(let i=0;i<900&&solids.length<190;i++){const x=(rnd()-.5)*140,z=(rnd()-.5)*140,y=H(x,z);if(y<.8||y>8||Math.hypot(x-18,z+12)<9)continue;const rr=rnd()<.75?2.6:2.2;if(!free(x,z,rr))continue;spots.push([x,z,rr]);
+ if(rnd()<.75){const t=new THREE.Group();const tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,2,10),trunkM);tr.position.y=1;const l=new THREE.Mesh(new THREE.ConeGeometry(1.3,2.4,12),leafM);l.position.y=2.9;const l2=new THREE.Mesh(new THREE.ConeGeometry(1.0,2.2,12),leafM);l2.position.y=4.2;const l3=new THREE.Mesh(new THREE.ConeGeometry(.65,1.8,12),leafM);l3.position.y=5.3;t.add(tr,l,l2,l3);const s=.8+rnd()*.8;t.scale.setScalar(s);t.position.set(x,y,z);S.add(t);solids.push([x,z,.6*s])}
+ else{const r=new THREE.Mesh(new THREE.IcosahedronGeometry(.8+rnd(),1),rockM);r.position.set(x,y+.3,z);r.rotation.set(rnd()*3,rnd()*3,0);S.add(r);solids.push([x,z,1])}}
 // lighthouse
 const LH=new THREE.Vector3(18,H(18,-12),-12);const lh=new THREE.Group();
-for(let i=0;i<6;i++){const s=new THREE.Mesh(new THREE.CylinderGeometry(1.7-i*.12,1.9-i*.12,2.2,8),new THREE.MeshLambertMaterial({color:i%2?0xcc4433:0xf3ede0,flatShading:true}));s.position.y=1.1+i*2.2;lh.add(s)}
-const cap=new THREE.Mesh(new THREE.ConeGeometry(1.8,1.6,8),new THREE.MeshLambertMaterial({color:0x333344}));cap.position.y=14;lh.add(cap);
-const bulb=new THREE.Mesh(new THREE.SphereGeometry(.8,10,8),new THREE.MeshBasicMaterial({color:0x444455}));bulb.position.y=12.6;lh.add(bulb);lh.position.copy(LH);S.add(lh);solids.push([LH.x,LH.z,2.2]);
+for(let i=0;i<6;i++){const s=new THREE.Mesh(new THREE.CylinderGeometry(1.7-i*.12,1.9-i*.12,2.2,24),new THREE.MeshLambertMaterial({color:i%2?0xcc4433:0xf3ede0,flatShading:true}));s.position.y=1.1+i*2.2;lh.add(s)}
+const cap=new THREE.Mesh(new THREE.ConeGeometry(1.8,1.6,24),new THREE.MeshLambertMaterial({color:0x333344}));cap.position.y=14;lh.add(cap);
+const bulb=new THREE.Mesh(new THREE.SphereGeometry(.8,24,16),new THREE.MeshBasicMaterial({color:0x444455}));bulb.position.y=12.6;lh.add(bulb);lh.position.copy(LH);S.add(lh);solids.push([LH.x,LH.z,2.2]);
 const beam=new THREE.SpotLight(0xffe9a8,0,140,.4,.5);beam.position.set(LH.x,LH.y+12.6,LH.z);beam.target.position.set(LH.x+60,LH.y,LH.z);S.add(beam,beam.target);
 // lamps
-const lampPos=[[-28,20],[-5,-38],[35,24],[-40,-10],[2,10]];const lamps=lampPos.map(([x,z],i)=>{const m=new THREE.Mesh(new THREE.OctahedronGeometry(.45),new THREE.MeshBasicMaterial({color:0xffd266}));m.position.set(x,H(x,z)+1.2,z);const L=new THREE.PointLight(0xffc860,1,8);m.add(L);S.add(m);return m});
+const lampPos=[[-28,20],[-5,-38],[35,24],[-40,-10],[2,10]];const lamps=lampPos.map(([x,z],i)=>{for(let k=0;k<60&&!(solids.every(([a,b,r])=>Math.hypot(x-a,z-b)>r+1.5)&&H(x,z)>.6);k++){x+=Math.cos(k)*k*.4;z+=Math.sin(k)*k*.4}const m=new THREE.Mesh(new THREE.OctahedronGeometry(.45,2),new THREE.MeshBasicMaterial({color:0xffd266}));m.position.set(x,H(x,z)+1.2,z);const L=new THREE.PointLight(0xffc860,1,8);m.add(L);S.add(m);return m});
 const notes=[
 "Lamp 1. A tag on it reads: 'Mara's lamp. She kept the light for forty winters.'",
 "Lamp 2. Scratched in the glass: 'The storm took the boat, not the keeper.'",
