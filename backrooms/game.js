@@ -10,13 +10,33 @@ const A = (() => { let c, m, ent; const ok = () => { if (!c) { c = new (window.A
   return { start: ok, step() { tone(90, 50, .08, .1, 'triangle'); }, pick() { tone(600, 1200, .25, .18); }, scare() { tone(300, 40, 1.2, .5, 'sawtooth'); tone(2000, 100, .8, .2, 'square'); }, near(v) { if (ent) ent.gain.value = v * .25; }, click() { tone(3000, 800, .03, .08, 'square'); } }; })();
 // ---- textures (ambientCG, CC0)
 const tl = new THREE.TextureLoader(), tx = (f, rx, ry) => { const t = tl.load('tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-async function loadModels() { try { const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), SU = await import('three/addons/utils/SkeletonUtils.js'); const g = await new Promise((res, rej) => { const to = setTimeout(() => rej(0), 20000); new GLTFLoader().load('models/Xbot.glb', x => { clearTimeout(to); res(x); }, undefined, rej); }); return { g, SU }; } catch (e) { console.warn(e); return null; } }
+async function loadModels() { const out = {}; try { const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), SU = await import('three/addons/utils/SkeletonUtils.js'); out.SU = SU; const ld = f => new Promise((res, rej) => { const to = setTimeout(() => rej(0), 25000); new GLTFLoader().load(f, x => { clearTimeout(to); res(x); }, undefined, rej); }); try { out.g = await ld('models/Xbot.glb'); } catch (e) { } try { out.bug = await ld('models/AlienBug.glb'); } catch (e) { } try { const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js'); out.sk = await new Promise((res, rej) => { const to = setTimeout(() => rej(0), 25000); new FBXLoader().load('models/Skeleton.fbx', x => { clearTimeout(to); res(x); }, undefined, rej); }); } catch (e) { } } catch (e) { console.warn(e); } return out.g || out.sk || out.bug ? out : null; }
+// ---- monsters: kind -> builder (all found CC0 models: Mixamo Xbot, Quaternius Skeleton, CDmir Alien Bug)
+const KINDS = {
+  smiler: { name: 'The Smiler', pat: 1.3, chase: 4.4, sight: 30, h: 2.1, kill: 'A grin hung in the dark, and then it was close. The Smiler keeps what it finds.' },
+  skin: { name: 'Skin-Stealer', pat: 1.7, chase: 3.9, sight: 22, h: 1.9, kill: 'Something thin and wrong wore a shape that almost matched yours. Level 0 keeps what it finds.' },
+  hound: { name: 'Hound', pat: 2.6, chase: 6.2, sight: 16, h: 1.0, kill: 'Claws on the carpet, much too fast. The Hounds of Level 0 do not tire.' } };
+function buildMon(kind) {
+  const grp = new THREE.Group(), m = { grp, mixer: null, acts: {}, cur: null }; if (!models) return fallback();
+  function fallback() { const c = new THREE.Mesh(new THREE.CapsuleGeometry(.4, KINDS[kind].h - .8, 4, 8), new THREE.MeshLambertMaterial({ color: 0x222218 })); c.position.y = KINDS[kind].h / 2; grp.add(c); return m; }
+  const { SU } = models; let obj, clips, mat;
+  if (kind === 'hound' && models.bug) { obj = SU.clone(models.bug.scene); clips = models.bug.animations; mat = null; }
+  else if (kind === 'skin' && models.sk) { obj = SU.clone(models.sk); clips = models.sk.animations; mat = null; }
+  else if (models.g) { obj = SU.clone(models.g.scene); clips = models.g.animations; mat = kind === 'smiler' ? new THREE.MeshLambertMaterial({ color: 0x050505 }) : new THREE.MeshLambertMaterial({ color: 0xcfc9b0, emissive: 0x181408 }); if (kind === 'skin') obj.scale.x = .8; }
+  else return fallback();
+  obj.traverse(o => { if (o.isMesh) { if (mat) o.material = mat; o.frustumCulled = false; } });
+  const bb = new THREE.Box3().setFromObject(obj), h = bb.max.y - bb.min.y || 1, s = KINDS[kind].h / h; obj.scale.multiplyScalar(s); obj.position.y -= bb.min.y * s; const w = new THREE.Group(); w.add(obj);  grp.add(w);
+  if (kind === 'smiler') { const eyeM = new THREE.MeshBasicMaterial({ color: 0xffffff }); for (const sx of [-.07, .07]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.028, 8, 6), eyeM); e.position.set(sx, 1.74, .17); w.add(e); } const g = new THREE.Mesh(new THREE.TorusGeometry(.1, .012, 6, 20, Math.PI), eyeM); g.rotation.z = Math.PI; g.position.set(0, 1.66, .16); w.add(g); }
+  if (clips && clips.length) { m.mixer = new THREE.AnimationMixer(obj); const f = re => clips.find(c => re.test(c.name)); const pick = { idle: f(/idle/i) || clips[0], walk: f(/walk/i) || f(/run/i) || f(/idle/i) || clips[0], run: f(/run/i) || f(/walk/i) || clips[0] }; for (const k in pick) m.acts[k] = m.mixer.clipAction(pick[k]); m.mixer.clipAction(pick.idle).play(); m.cur = m.acts.idle; }
+  return m;
+}
+function setAct(m, k) { const a = m.acts[k]; if (!a || m.cur === a) return; a.reset().fadeIn(.25).play(); if (m.cur) m.cur.fadeOut(.25); m.cur = a; }
 // ---- maze
 function genMaze(seed) {
   const r = rng(seed), W = Array.from({ length: G }, () => new Uint8Array(G).fill(1)); const st = [[1, 1]]; W[1][1] = 0;
   while (st.length) { const [x, y] = st[st.length - 1], d = [[2, 0], [-2, 0], [0, 2], [0, -2]].filter(([a, b]) => x + a > 0 && y + b > 0 && x + a < G - 1 && y + b < G - 1 && W[y + b][x + a]); if (!d.length) { st.pop(); continue; } const [a, b] = d[Math.floor(r() * d.length)]; W[y + b / 2][x + a / 2] = 0; W[y + b][x + a] = 0; st.push([x + a, y + b]); }
   for (let n = 0; n < G * 5; n++) { const x = 1 + Math.floor(r() * (G - 2)), y = 1 + Math.floor(r() * (G - 2)); if (W[y][x] && ((!W[y][x - 1] && !W[y][x + 1]) || (!W[y - 1][x] && !W[y + 1][x]))) W[y][x] = 0; } // loops
-  for (let n = 0; n < 14; n++) { const x = 3 + Math.floor(r() * (G - 8)), y = 3 + Math.floor(r() * (G - 8)), w = 2 + Math.floor(r() * 4), h = 2 + Math.floor(r() * 4); for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) W[j][i] = 0; } // rooms
+  for (let n = 0; n < 40; n++) { const w = 3 + Math.floor(r() * 7), h = 3 + Math.floor(r() * 7), x = 2 + Math.floor(r() * (G - w - 4)), y = 2 + Math.floor(r() * (G - h - 4)); for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) W[j][i] = 0; if (w >= 5 && h >= 5) for (let j = y + 1; j < y + h - 1; j += 2) for (let i = x + 1; i < x + w - 1; i += 2) if (r() < .55) W[j][i] = 1; } // rooms
   return { W, r };
 }
 const solid = (W, x, y) => x < 0 || y < 0 || x >= G || y >= G || W[y][x];
@@ -29,7 +49,7 @@ class Game {
     const { W, r } = genMaze(seed); this.W = W; this.r = r; const sc = this.scene = new THREE.Scene(); sc.background = new THREE.Color(0x2a2509); sc.fog = new THREE.FogExp2(0x3a330c, 0.055);
     sc.add(new THREE.AmbientLight(0xfff0a0, 0.55)); const open = []; for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) if (!W[y][x]) open.push([x, y]); this.open = open;
     const wallsList = []; for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) if (W[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !solid(W, x + a, y + b))) wallsList.push([x, y]);
-    const wm = new THREE.InstancedMesh(new THREE.BoxGeometry(TS, WH, TS), new THREE.MeshLambertMaterial({ map: tx('Wallpaper001A_c.jpg', 1, 1) }), wallsList.length), d = new THREE.Object3D(); wallsList.forEach(([x, y], i) => { d.position.set((x + .5) * TS, WH / 2, (y + .5) * TS); d.updateMatrix(); wm.setMatrixAt(i, d.matrix); }); wm.frustumCulled = false; sc.add(wm);
+    const wm = new THREE.InstancedMesh(new THREE.BoxGeometry(TS, WH, TS), new THREE.MeshLambertMaterial({ map: tx('Wallpaper001A_c.jpg', 1, 1), color: 0xf0dc7a }), wallsList.length), d = new THREE.Object3D(); wallsList.forEach(([x, y], i) => { d.position.set((x + .5) * TS, WH / 2, (y + .5) * TS); d.updateMatrix(); wm.setMatrixAt(i, d.matrix); }); wm.frustumCulled = false; sc.add(wm);
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(G * TS, G * TS), new THREE.MeshLambertMaterial({ map: tx('Carpet012_c.jpg', G * 1.2, G * 1.2), color: 0xd8c880 })); fl.rotation.x = -Math.PI / 2; fl.position.set(G * TS / 2, 0, G * TS / 2); sc.add(fl);
     const ce = new THREE.Mesh(new THREE.PlaneGeometry(G * TS, G * TS), new THREE.MeshLambertMaterial({ map: tx('OfficeCeiling005_c.jpg', G * 1.5, G * 1.5), color: 0xdcd090 })); ce.rotation.x = Math.PI / 2; ce.position.set(G * TS / 2, WH, G * TS / 2); sc.add(ce);
     this.panels = open.filter(([x, y]) => x % 3 === 1 && y % 3 === 1).map(([x, y]) => ({ x: (x + .5) * TS, z: (y + .5) * TS, ph: this.r() * 9 })); const pm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.8, 0.7), new THREE.MeshBasicMaterial({ color: 0xfffbd0 }), this.panels.length); this.panels.forEach((p, i) => { d.position.set(p.x, WH - .02, p.z); d.rotation.set(Math.PI / 2, 0, 0); d.updateMatrix(); pm.setMatrixAt(i, d.matrix); }); pm.frustumCulled = false; sc.add(pm);
@@ -39,8 +59,8 @@ class Game {
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.4, .15), new THREE.MeshBasicMaterial({ color: 0x35e87a })); door.position.set(this.exit.x, 1.2, this.exit.z); sc.add(door); const el = new THREE.PointLight(0x35e87a, 8, 10, 1.5); el.position.set(this.exit.x, 1.8, this.exit.z); sc.add(el); this.door = door;
     const pick = (n, col, geo) => { const a = []; for (let i = 0; i < n; i++) { const c = open[Math.floor(this.r() * open.length)]; const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: .6 })); m.position.set((c[0] + .5) * TS, 0.9, (c[1] + .5) * TS); sc.add(m); a.push(m); } return a; };
     this.cards = pick(3, 0xffd23a, new THREE.BoxGeometry(.3, .02, .2)); this.water = pick(6, 0x6ad0ff, new THREE.CylinderGeometry(.06, .07, .22, 8)); this.have = 0;
-    this.ent = { x: 0, z: 0, state: 'patrol', path: null, pt: 0, lost: 0, tgt: null }; const e = far[Math.floor(far.length / 2)]; this.ent.x = (e[0] + .5) * TS; this.ent.z = (e[1] + .5) * TS;
-    this.mon = new THREE.Group(); this.mixer = null; if (models) { const { g, SU } = models, inner = SU.clone(g.scene); inner.rotation.y = Math.PI; inner.scale.setScalar(1.55); const pale = new THREE.MeshLambertMaterial({ color: 0xcfc9b0, emissive: 0x181408 }); inner.traverse(o => { if (o.isMesh) { o.material = pale; o.frustumCulled = false; } }); this.mon.add(inner); this.mixer = new THREE.AnimationMixer(inner); this.acts = {}; for (const k of ['idle', 'walk', 'run']) { const c = THREE.AnimationClip.findByName(g.animations, k); if (c) this.acts[k] = this.mixer.clipAction(c); } this.play('idle'); } else { const m = new THREE.Mesh(new THREE.CapsuleGeometry(.4, 1.8, 4, 8), new THREE.MeshLambertMaterial({ color: 0xcfc9b0 })); m.position.y = 1.3; this.mon.add(m); } sc.add(this.mon);
+    const ks = ['smiler', 'skin', 'hound', 'skin', 'hound']; this.ents = ks.map((kind, n) => { const m = buildMon(kind), c = far[Math.floor(far.length * (.25 + .12 * n))] || far[0]; sc.add(m.grp); return Object.assign(m, { kind, x: (c[0] + .5) * TS, z: (c[1] + .5) * TS, state: 'patrol', state0: 'patrol', path: null, pt: 0, lost: 0 }); });
+
     sc.add(cam); this.t = 0; this.stepT = 0; this.over = false; this.playing = true; this.flash = 0; this.last = performance.now(); this.loop = this.loop.bind(this); this.raf = requestAnimationFrame(this.loop); this.hint('Find 3 keycards, then the green EXIT door.');
   }
   play(k) { const a = this.acts && this.acts[k]; if (!a || this.cur === a) return; a.reset().fadeIn(.25).play(); if (this.cur) this.cur.fadeOut(.25); this.cur = a; }
@@ -55,20 +75,24 @@ class Game {
       if (mv) { const l = Math.max(1, mv); this.move((-Math.sin(p.yaw) * f + Math.cos(p.yaw) * s) / l * sp * dt, (-Math.cos(p.yaw) * f - Math.sin(p.yaw) * s) / l * sp * dt); this.stepT -= dt * sp; if (this.stepT <= 0) { this.stepT = 2.2; A.step(); } }
       p.v = mv ? sp : 0; p.st = run ? Math.max(0, p.st - 22 * dt) : Math.min(100, p.st + (mv ? 8 : 16) * dt);
       // entity AI
-      const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), see = d < 28 && los(W, e.x, e.z, p.x, p.z), hear = d < 20 && run;
-      if (see || hear) { e.state = 'chase'; e.lost = 0; if (e.state0 !== 'chase') { e.state0 = 'chase'; A.scare(); this.hint('It has noticed you. RUN.', 2500); } } else if (e.state === 'chase') { e.lost += dt; if (e.lost > 6) { e.state = 'patrol'; e.state0 = 'patrol'; e.path = null; } }
-      e.pt -= dt; const et = [ti(e.x), ti(e.z)];
-      if (e.state === 'chase') { if (e.pt <= 0) { e.pt = .35; e.path = bfs(W, et[0], et[1], ti(p.x), ti(p.z)); } } else if (!e.path || e.path.length < 2) { const c = this.open[Math.floor(Math.random() * this.open.length)]; e.path = bfs(W, et[0], et[1], c[0], c[1]); }
-      const spd = e.state === 'chase' ? 4.0 : 1.7; if (e.path && e.path.length > 1) { const [nx, ny] = e.path[1], tx2 = (nx + .5) * TS, tz2 = (ny + .5) * TS, ddx = tx2 - e.x, ddz = tz2 - e.z, dd = Math.hypot(ddx, ddz); if (dd < .3) e.path.shift(); else { e.x += ddx / dd * spd * dt; e.z += ddz / dd * spd * dt; this.mon.rotation.y += (Math.atan2(-ddx, -ddz) - this.mon.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI > 0 ? 0 : 0; this.mon.rotation.y = Math.atan2(ddx, ddz) + Math.PI; } }
+      let dmin = 99, anyChase = false, anySee = false, killer = null;
+      for (const e of this.ents) { const K = KINDS[e.kind], dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), see = d < K.sight && los(W, e.x, e.z, p.x, p.z), hear = d < 18 && run;
+        if (see || hear) { e.state = 'chase'; e.lost = 0; if (e.state0 !== 'chase') { e.state0 = 'chase'; if (!this.cool || this.t > this.cool) { this.cool = this.t + 6; A.scare(); this.hint(K.name + ' has noticed you. RUN.', 2500); } } } else if (e.state === 'chase') { e.lost += dt; if (e.lost > 6) { e.state = 'patrol'; e.state0 = 'patrol'; e.path = null; } }
+        e.pt -= dt; const et = [ti(e.x), ti(e.z)];
+        if (e.state === 'chase') { if (e.pt <= 0) { e.pt = .35; e.path = bfs(W, et[0], et[1], ti(p.x), ti(p.z)); } } else if (!e.path || e.path.length < 2) { const c = this.open[Math.floor(Math.random() * this.open.length)]; e.path = bfs(W, et[0], et[1], c[0], c[1]); }
+        const spd = e.state === 'chase' ? K.chase : K.pat; if (e.path && e.path.length > 1) { const [nx, ny] = e.path[1], tx2 = (nx + .5) * TS, tz2 = (ny + .5) * TS, ddx = tx2 - e.x, ddz = tz2 - e.z, dd = Math.hypot(ddx, ddz); if (dd < .3) e.path.shift(); else { e.x += ddx / dd * spd * dt; e.z += ddz / dd * spd * dt; e.grp.rotation.y = Math.atan2(ddx, ddz); } }
+        e.grp.position.set(e.x, 0, e.z); setAct(e, e.state === 'chase' ? 'run' : 'walk'); if (e.mixer) e.mixer.update(dt * (e.state === 'chase' ? 1.1 : .8));
+        if (d < dmin) dmin = d; if (e.state === 'chase') anyChase = true; if (see) anySee = true; if (d < (e.kind === 'hound' ? .9 : 1.0)) killer = e; }
+      const d = dmin, e = { state: anyChase ? 'chase' : 'patrol' }, see = anySee;
       p.san = Math.max(0, Math.min(100, p.san + (e.state === 'chase' && d < 18 ? -6 : see ? -2 : 0.6) * dt)); A.near(Math.max(0, 1 - d / 26) * (e.state === 'chase' ? 1.5 : .5));
-      if (d < 1.0) this.end(false, 'Something pale and too tall was standing behind you. Level 0 keeps what it finds.');
+      if (killer) this.end(false, KINDS[killer.kind].kill);
       if (p.san <= 0 && !this.hall) { this.hall = 1; this.hint('Your mind frays...'); }
       this.cards = this.cards.filter(c => { if (Math.hypot(c.position.x - p.x, c.position.z - p.z) < 1.2) { this.have++; this.scene.remove(c); A.pick(); this.hint('Keycard ' + this.have + '/3'); return false; } return true; });
       this.water = this.water.filter(c => { if (Math.hypot(c.position.x - p.x, c.position.z - p.z) < 1.2) { p.san = Math.min(100, p.san + 35); p.st = 100; this.scene.remove(c); A.pick(); this.hint('Almond water. Your mind clears.'); return false; } return true; });
       if (Math.hypot(this.exit.x - p.x, this.exit.z - p.z) < 1.4) { if (this.have >= 3) this.end(true); else this.hint('Locked. Keycards: ' + this.have + '/3', 1500); }
     }
     // render
-    this.mon.position.set(e.x, 0, e.z); if (this.mixer) { const k = e.state === 'chase' ? 'run' : 'walk'; this.play(k); this.mixer.update(dt * (e.state === 'chase' ? 1.1 : .8)); }
+
     cam.position.set(p.x, 1.65 + Math.sin(this.t * p.v * 2.2) * .035 * Math.min(1, p.v), p.z); cam.rotation.order = 'YXZ'; cam.rotation.set(this.pitch, p.yaw, 0);
     const lp = this.panels.map(q => [Math.hypot(q.x - p.x, q.z - p.z), q]).sort((a, b) => a[0] - b[0]).slice(0, 4); lp.forEach(([, q], i) => { const l = this.lights[i], f = Math.sin(this.t * 31 + q.ph) * Math.sin(this.t * 17 + q.ph * 2) > .93 || (Math.sin(this.t * .7 + q.ph) > .985) ? .1 : 1; l.position.set(q.x, WH - .3, q.z); l.intensity = 14 * f * (1 - (1 - p.san / 100) * .3); });
     this.door.rotation.y = Math.sin(this.t) * .05; this.cards.forEach(c => { c.rotation.y = this.t * 2; c.position.y = .9 + Math.sin(this.t * 2) * .08; }); this.water.forEach(c => c.rotation.y = this.t * 2);
