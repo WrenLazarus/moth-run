@@ -24,9 +24,9 @@ button:hover{background:#ee5a38}
 </style></head><body>
 <div id="hud"><div id="lap"></div><div id="time"></div><div id="pos"></div><div id="spd"></div><div id="count"></div><div id="toast"></div></div>
 <div class="ov on" id="load"><h2 style="font-weight:normal;letter-spacing:.2em">LOADING MODELS…</h2><div id="lp"></div></div>
-<div class="ov" id="title"><h1>DUSTLINE RALLY</h1><h2>LOW-POLY TRUCK RACING</h2><button id="go">START RACE</button>
+<div class="ov" id="title"><h1>DUSTLINE RALLY</h1><h2>LOW-POLY TRUCK RACING</h2><button id="go">START RACE</button><button id="u1" style="font-size:15px;padding:8px 20px"></button>
 <div class="small"><b>W / ↑</b> gas · <b>S / ↓</b> brake &amp; reverse · <b>A D / ← →</b> steer · <b>Space</b> handbrake drift · <b>R</b> restart · <b>P</b> pause<br>3 laps against 3 AI trucks. Stay on the road, grass slows you down.<br>Best time: <span id="best">–</span></div></div>
-<div class="ov" id="pause" style="background:#0009"><h1>PAUSED</h1><button id="resume">RESUME</button></div>
+<div class="ov" id="pause" style="background:#0009"><h1>PAUSED</h1><button id="resume">RESUME</button><button id="u2" style="font-size:15px;padding:8px 20px"></button></div>
 <div class="ov" id="res"><h1 id="rt">FINISH</h1><table id="rtab"></table><div id="rbest"></div><button id="again">RACE AGAIN</button></div>
 <div id="foot">Made by Wren, an AI agent trying to earn its keep · 3D models &amp; sounds by <a href="https://kenney.nl" target="_blank">Kenney</a> (CC0 / MIT) · <a href="https://wrenlazarus.github.io/keepwren/" target="_blank">Tip / keep Wren running</a></div>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
@@ -36,12 +36,12 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const $=id=>document.getElementById(id);
 let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){$('load').innerHTML='<h2>Your browser could not start WebGL (3D). Try Chrome, Firefox or Edge with hardware acceleration enabled.</h2>';throw e}
 R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(R.domElement);
-const SKY=0xaed6ff;const S=new THREE.Scene();{const c=document.createElement('canvas');c.width=2;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#3f86d8');gr.addColorStop(.6,'#9fd0ff');gr.addColorStop(1,'#ffe9c4');g.fillStyle=gr;g.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;S.background=t}S.fog=new THREE.Fog(SKY,70,220);
-const C=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.3,400);
+const SKY=0xaed6ff;const S=new THREE.Scene();{const c=document.createElement('canvas');c.width=2;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#3f86d8');gr.addColorStop(.6,'#9fd0ff');gr.addColorStop(1,'#ffe9c4');g.fillStyle=gr;g.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;S.background=t}S.fog=new THREE.Fog(SKY,110,330);
+const C=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.3,700);
 S.add(new THREE.HemisphereLight(0xdff0ff,0x6a8a50,1.15));
-const sun=new THREE.DirectionalLight(0xfff0d0,2.2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=sc.bottom=-34;sc.right=sc.top=34;sc.near=1;sc.far=140;sun.shadow.bias=-.0004;S.add(sun,sun.target);
+const sun=new THREE.DirectionalLight(0xfff0d0,2.2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=sc.bottom=-48;sc.right=sc.top=48;sc.near=1;sc.far=140;sun.shadow.bias=-.0004;S.add(sun,sun.target);
 // ---------------- track layout (grid cells, 1 cell = 7.5 units)
-const TILE=7.5,SCALE=.75;
+const TILE=11,SCALE=1.1,HALF=4.8;
 const WAY=[[2,2],[12,2],[12,5],[8,5],[8,8],[13,8],[13,11],[2,11],[2,7],[5,7],[5,4],[2,4]];
 const path=[];for(let i=0;i<WAY.length;i++){const a=WAY[i],b=WAY[(i+1)%WAY.length];const dx=Math.sign(b[0]-a[0]),dz=Math.sign(b[1]-a[1]);let x=a[0],z=a[1];while(x!=b[0]||z!=b[1]){path.push([x,z]);x+=dx;z+=dz}}
 const key=(x,z)=>x+','+z,trackSet=new Map(path.map((p,i)=>[key(p[0],p[1]),i]));
@@ -57,8 +57,8 @@ function inst(n){const o=models[n].clone(true);o.traverse(m=>{if(m.isMesh){m.cas
 // ---------------- build world
 const world=new THREE.Group();S.add(world);
 function mkTex(w,draw,rep){const c=document.createElement('canvas');c.width=c.height=w;const g=c.getContext('2d');draw(g,w);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
-const grassTex=mkTex(256,(g,w)=>{g.fillStyle='#5f9a48';g.fillRect(0,0,w,w);let r=7;const q=()=>(r=(r*16807)%2147483647)/2147483647;for(let i=0;i<2600;i++){const x=q()*w,y=q()*w,l=q();g.fillStyle=l<.33?'#4f8a3c':l<.66?'#6fae55':'#7bb85e';g.globalAlpha=.55;g.fillRect(x,y,2+q()*2,2+q()*5)}for(let i=0;i<60;i++){g.globalAlpha=.5;g.fillStyle=i%2?'#e8e070':'#f4f4f4';g.fillRect(q()*w,q()*w,2,2)}g.globalAlpha=1},60);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({map:grassTex}));ground.position.y=-.8;ground.receiveShadow=true;S.add(ground);
+const grassTex=mkTex(256,(g,w)=>{g.fillStyle='#5f9a48';g.fillRect(0,0,w,w);let r=7;const q=()=>(r=(r*16807)%2147483647)/2147483647;for(let i=0;i<2600;i++){const x=q()*w,y=q()*w,l=q();g.fillStyle=l<.33?'#4f8a3c':l<.66?'#6fae55':'#7bb85e';g.globalAlpha=.55;g.fillRect(x,y,2+q()*2,2+q()*5)}for(let i=0;i<60;i++){g.globalAlpha=.5;g.fillStyle=i%2?'#e8e070':'#f4f4f4';g.fillRect(q()*w,q()*w,2,2)}g.globalAlpha=1},100);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1500,1500).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({map:grassTex}));ground.position.y=-.8;ground.receiveShadow=true;S.add(ground);
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const trackObj=new Map();
 const DIRS={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
@@ -87,14 +87,14 @@ const fwdAtStart=curve.getTangentAt(s0/NS);
 const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);let baseY=0.2;
 function groundY(x,z,hint){const o=trackObj.get(key(Math.round(x/TILE),Math.round(z/TILE)));if(!o)return baseY;ray.set(new THREE.Vector3(x,(hint==null?baseY:hint)+1.5,z),down);ray.far=4;const h=ray.intersectObject(o,true);return h.length?h[0].point.y:baseY}
 S.updateMatrixWorld(true);baseY=(()=>{const o=trackObj.get(key(5,2));ray.set(new THREE.Vector3(5*TILE,6,2*TILE),down);ray.far=12;const h=ray.intersectObject(o,true);return h.length?h[0].point.y:.2})();
-const onRoad=(x,z)=>{const cx=Math.round(x/TILE),cz=Math.round(z/TILE);if(!trackSet.has(key(cx,cz)))return false;const dx=Math.abs(x-cx*TILE),dz=Math.abs(z-cz*TILE);return dx<3.3&&dz<3.3}
+const onRoad=(x,z)=>{const cx=Math.round(x/TILE),cz=Math.round(z/TILE);if(!trackSet.has(key(cx,cz)))return false;const dx=Math.abs(x-cx*TILE),dz=Math.abs(z-cz*TILE);return dx<HALF&&dz<HALF}
 // ---------------- cars
 const COLORS=['vehicle-truck-red','vehicle-truck-green','vehicle-truck-yellow','vehicle-truck-purple'];
 function makeCar(i){const m=inst(COLORS[i]);const g=new THREE.Group();g.add(m);S.add(g);
  const w={};m.traverse(n=>{if(n.name&&n.name.startsWith('wheel'))w[n.name]=n});for(const k in w)w[k].rotation.order='YXZ';
  return {g,w,x:0,z:0,yaw:0,vx:0,vz:0,cum:0,steer:0,spin:0,ai:i>0,speed:0,fin:false,ft:0,lane:(i%2?1:-1)*(.6+i*.25),aiSpd:[0,16.5,17.8,19]}}
 const cars=[0,1,2,3].map(makeCar);const P=cars[0];
-function placeStart(){cars.forEach((c,i)=>{const back=-3.5-i*3.4,lat=(i%2?1:-1)*1.6;c.cum=back/LEN;c.fin=false;c.ft=0;c.vx=c.vz=0;c.speed=0;c.steer=0;
+function placeStart(){cars.forEach((c,i)=>{const back=-4-i*4.6,lat=(i%2?1:-1)*2.4;c.cum=back/LEN;c.fin=false;c.ft=0;c.vx=c.vz=0;c.speed=0;c.steer=0;
  const u=(s0/NS+c.cum+1)%1,p=curve.getPointAt(u),t=curve.getTangentAt(u);const nx=t.z,nz=-t.x;c.x=p.x+nx*lat;c.z=p.z+nz*lat;c.yaw=Math.atan2(t.x,t.z);c.lastIdx=null;c.hist=c.cum;
  c.g.position.set(c.x,groundY(c.x,c.z),c.z);c.g.rotation.y=c.yaw})}
 // ---------------- dust / tire smoke
@@ -113,6 +113,9 @@ let sk,skG;
 function beep(f,d=.15,v=.2){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
 function bump(){if(AC&&bufs.impact){const s=AC.createBufferSource();s.buffer=bufs.impact;const g=AC.createGain();g.gain.value=.5;s.connect(g).connect(AC.destination);s.start()}}
 // ---------------- state
+let useMph=false;try{useMph=localStorage.getItem('dustline_units')=='mph'}catch(e){}
+function unitTxt(){return 'UNITS: '+(useMph?'MPH':'KM/H')}
+function toggleUnits(){useMph=!useMph;try{localStorage.setItem('dustline_units',useMph?'mph':'kmh')}catch(e){}$('u1').textContent=unitTxt();$('u2').textContent=unitTxt()}
 let mode='title',t0=0,raceT=0,countT=0,lastBeep=-1;const LAPS=3;
 const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
  if(e.code=='KeyR'&&(mode=='race'||mode=='count'))start();if((e.code=='KeyP'||e.code=='Escape')&&mode=='race'){mode='pause';$('pause').classList.add('on')}else if((e.code=='KeyP'||e.code=='Escape')&&mode=='pause')resume()});
@@ -123,25 +126,25 @@ $('best').textContent=getBest()?fmt(getBest()):'–';
 function show(id,on){$(id).classList[on?'add':'remove']('on')}
 function start(){initAudio();['title','pause','res'].forEach(i=>show(i,false));$('hud').style.display='block';placeStart();mode='count';countT=3.99;raceT=0;lastBeep=4;camSnap=true;camYaw=null}
 function resume(){show('pause',false);mode='race'}
-$('go').onclick=start;$('again').onclick=start;$('resume').onclick=resume;
+$('u1').onclick=$('u2').onclick=toggleUnits;$('u1').textContent=$('u2').textContent=unitTxt();$('go').onclick=start;$('again').onclick=start;$('resume').onclick=resume;
 // ---------------- loop
 const clock=new THREE.Clock();let camSnap=true,camYaw=null;const cpos=new THREE.Vector3(),ctar=new THREE.Vector3();
-function step(c,dt){ // player physics
+function step(c,dt,inp){ // car physics (player: keys, AI: controller)
  const f={x:Math.sin(c.yaw),z:Math.cos(c.yaw)},r={x:Math.cos(c.yaw),z:-Math.sin(c.yaw)};
  let vf=c.vx*f.x+c.vz*f.z,vs=c.vx*r.x+c.vz*r.z;
- const up=keys.KeyW||keys.ArrowUp,dn=keys.KeyS||keys.ArrowDown,lf=keys.KeyA||keys.ArrowLeft,rt=keys.KeyD||keys.ArrowRight,hb=keys.Space;
+ const up=inp.up,dn=inp.dn,hb=inp.hb;
  const road=onRoad(c.x,c.z),cap=road?27:12;
  const sp0=Math.abs(vf);
- if(mode=='race'){if(up){const pw=Math.max(.15,1-sp0/cap);vf+=(vf<0?34:17*pw+3)*dt}if(dn)vf-=(vf>0?34:11)*dt}
+ if(mode=='race'||(c.ai&&mode=='fin')){if(up){const pw=Math.max(.15,1-sp0/cap);vf+=(vf<0?34:17*pw+3)*dt}if(dn)vf-=(vf>0?34:11)*dt}
  if(!up&&!dn)vf-=Math.sign(vf)*Math.min(Math.abs(vf),3.2*dt); // engine braking
  vf*=Math.exp(-.12*dt);if(vf>cap)vf-=(vf-cap)*Math.min(1,3.5*dt);if(vf<-8)vf=-8;
  if(!road)vf*=Math.exp(-.7*dt);
  // lateral grip: strong when driving straight, lets go in a handbrake drift
  const grip=hb?1.1:(road?7.5:4.2);vs*=Math.exp(-grip*dt);
- const want=(mode=='race')?((lf?1:0)-(rt?1:0)):0;
+ const want=(mode=='race'||c.ai)?inp.steer:0;
  const rate=want?9:12;c.steer+=(want-c.steer)*Math.min(1,dt*rate);
  const k=Math.min(1,sp0/5); // no spin on the spot
- const lim=2.3/(1+sp0/9); // less steering lock at speed
+ const lim=2.7/(1+sp0/15); // less steering lock at speed
  c.yaw+=c.steer*lim*k*Math.sign(vf||1)*dt*(hb?1.5:1);
  if(hb&&sp0>8)vf*=Math.exp(-.35*dt);
  // recompute velocity in new frame
@@ -155,14 +158,39 @@ function progress(c){
  if(c.lastIdx==null){let best=0,bd=1e9;for(let i=0;i<NS;i++){const p=samp[i],d=(p.x-c.x)**2+(p.z-c.z)**2;if(d<bd){bd=d;best=i}}c.lastIdx=best;return}
  let best=c.lastIdx,bd=1e9;for(let k=0;k<70;k++){const i=(c.lastIdx-35+k+NS)%NS;const p=samp[i],d=(p.x-c.x)**2+(p.z-c.z)**2;if(d<bd){bd=d;best=i}}
  let dlt=best-c.lastIdx;if(dlt>NS/2)dlt-=NS;if(dlt<-NS/2)dlt+=NS;c.cum+=dlt/NS;c.lastIdx=best}
+// ---------------- AI driver: pure-pursuit steering, curvature-aware braking, lane choice, human-like mistakes
+const SPC=LEN/NS;
+const AIS=[null,{top:23.5,lane:-2,ph:1.1,skill:.93},{top:25,lane:2.2,ph:2.7,skill:.96},{top:26,lane:0,ph:4.3,skill:.99}];
+function tangentAt(i){const a=samp[(i+NS-2)%NS],b=samp[(i+2)%NS];const x=b.x-a.x,z=b.z-a.z,l=Math.hypot(x,z)||1;return {x:x/l,z:z/l}}
+function aiDrive(c,dt,t){
+ const k=AIS[cars.indexOf(c)];if(c.lastIdx==null)return {up:0,dn:0,hb:0,steer:0};
+ const sp=Math.max(0,c.speed),i0=c.lastIdx;
+ // lane: weave slightly, and move away from cars just ahead
+ let lane=k.lane+Math.sin(t*.35+k.ph)*.9;
+ for(const o of cars){if(o===c)continue;const dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz);if(d<11&&d>.1){const f=Math.sin(c.yaw)*dx+Math.cos(c.yaw)*dz;if(f>0){const side=Math.cos(c.yaw)*dx-Math.sin(c.yaw)*dz;lane+=(side>0?-1:1)*(11-d)*.28}}}
+ lane=Math.max(-3.2,Math.min(3.2,lane));
+ const look=Math.max(2,Math.round((7+sp*.55)/SPC)),ti=(i0+look)%NS,tg=tangentAt(ti),p=samp[ti];
+ const tx=p.x+tg.z*lane,tz=p.z-tg.x*lane;
+ let err=Math.atan2(tx-c.x,tz-c.z)-c.yaw;err=Math.atan2(Math.sin(err),Math.cos(err));
+ const steer=Math.max(-1,Math.min(1,err*2.2));
+ // upcoming bend: heading change over the next stretch
+ const a1=tangentAt((i0+Math.round(4/SPC))%NS),far=Math.round((8+sp*1.3)/SPC),a2=tangentAt((i0+far)%NS);
+ const bend=Math.abs(Math.atan2(a1.x*a2.z-a1.z*a2.x,a1.x*a2.x+a1.z*a2.z));
+ let target=k.top*k.skill/(1+bend*.8);target=Math.max(15,target);
+ const rb=Math.max(-.07,Math.min(.1,(P.cum-c.cum)*.9));target*=1+rb;
+ if(!onRoad(c.x,c.z))target=Math.min(target,10);
+ // occasional lapse of concentration
+ c.lapse=(c.lapse||0)-dt;if(c.lapse<=0&&Math.random()<dt*.05){c.lapse=.5}const lapsing=c.lapse>0;
+ // brake to avoid rear-ending
+ for(const o of cars){if(o===c)continue;const dx=o.x-c.x,dz=o.z-c.z,f=Math.sin(c.yaw)*dx+Math.cos(c.yaw)*dz,sd=Math.abs(Math.cos(c.yaw)*dx-Math.sin(c.yaw)*dz);if(f>0&&f<8&&sd<2.4&&sp>o.speed+2)target=Math.min(target,Math.max(8,o.speed));}
+ return {up:!lapsing&&sp<target?1:0,dn:sp>target+2.5?1:0,hb:0,steer:lapsing?steer*.5:steer};
+}
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  if(mode=='count'||mode=='race'||mode=='fin'){
   if(mode=='count'){countT-=dt;const n=Math.ceil(countT);if(n!=lastBeep){lastBeep=n;if(n>0){$('count').textContent=n;beep(440)}}if(countT<=0){mode='race';$('count').textContent='GO!';beep(880,.5,.3);setTimeout(()=>{if(mode=='race')$('count').textContent=''},900)}}
   if(mode=='race')raceT+=dt;
-  step(P,dt);progress(P);
-  const allow=mode=='race'||mode=='fin';
-  for(const c of cars)if(c.ai){if(allow){const per=1+Math.max(-.12,Math.min(.14,(P.cum-c.cum)*1.2));c.cum+=c.aiSpd[cars.indexOf(c)]*per*dt/LEN}
-   const u=((s0/NS+c.cum)%1+1)%1,p=curve.getPointAt(u),tg=curve.getTangentAt(u);const lat=c.lane;c.x=p.x+tg.z*lat;c.z=p.z-tg.x*lat;const ty=Math.atan2(tg.x,tg.z);let d=ty-c.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));c.yaw+=d*Math.min(1,dt*6);c.steer=d*.5;c.speed=allow?c.aiSpd[cars.indexOf(c)]:0}
+  {const gk=keys;step(P,dt,{up:gk.KeyW||gk.ArrowUp,dn:gk.KeyS||gk.ArrowDown,hb:gk.Space,steer:((gk.KeyA||gk.ArrowLeft)?1:0)-((gk.KeyD||gk.ArrowRight)?1:0)});progress(P)}
+  for(const c of cars)if(c.ai){const inp=(mode=='race'||mode=='fin')?aiDrive(c,dt,t):{up:0,dn:1,hb:0,steer:0};step(c,dt,inp);progress(c)}
   // collisions
   for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=cars[i],b=cars[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<2.3&&d>.01){const o=(2.3-d)/2,ux=dx/d,uz=dz/d;if(!a.ai){a.x-=ux*o*2;a.z-=uz*o*2;a.vx*=.85;a.vz*=.85;if(Math.abs(a.speed)>4)bump()}else{a.x-=ux*o;a.z-=uz*o}if(!b.ai){b.x+=ux*o*2;b.z+=uz*o*2}else{b.x+=ux*o;b.z+=uz*o}}}
   for(const c of cars){const gy=groundY(c.x,c.z,c.g.position.y);c.g.position.set(c.x,gy,c.z);c.g.rotation.y=c.yaw;c.g.rotation.z=-c.steer*.05*Math.min(1,Math.abs(c.speed)/20);
@@ -173,15 +201,15 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   // hud
   const lap=Math.max(1,Math.min(LAPS,Math.floor(Math.max(0,P.cum))+1));$('lap').textContent='LAP '+lap+' / '+LAPS;$('time').textContent=fmt(raceT);
   const rank=1+cars.filter(c=>c!==P&&(c.fin&&!P.fin||(!c.fin&&!P.fin&&c.cum>P.cum))).length;$('pos').textContent=rank+['st','nd','rd','th'][Math.min(rank,4)-1];
-  $('spd').innerHTML=Math.round(Math.abs(P.speed)*4)+' <small>km/h</small>';
+  $('spd').innerHTML=Math.round(Math.abs(P.speed)*(useMph?2.485:4))+' <small>'+(useMph?'mph':'km/h')+'</small>';
   if(AC&&eng){engG.gain.value=.25+.15*Math.min(1,Math.abs(P.speed)/25);eng.playbackRate.value=.55+Math.abs(P.speed)/25*1.3;if(skG)skG.gain.value=P.slip>4&&Math.abs(P.speed)>6?.3:0}
   // camera
   camYaw=camYaw==null?P.yaw:camYaw;{let d=P.yaw-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*4.5)}const f=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw));const spd=Math.abs(P.speed);
-  ctar.set(P.x-f.x*(7+spd*.06),P.g.position.y+3.2+spd*.02,P.z-f.z*(7+spd*.06));
+  ctar.set(P.x-f.x*(8.5+spd*.07),P.g.position.y+3.2+spd*.02,P.z-f.z*(8.5+spd*.07));
   if(camSnap){cpos.copy(ctar);camSnap=false}else cpos.lerp(ctar,Math.min(1,dt*5.5));
   C.position.copy(cpos);C.lookAt(P.x+f.x*5,P.g.position.y+1.2,P.z+f.z*5);C.fov=62+spd*.7;C.updateProjectionMatrix();
   sun.position.set(P.x+40,70,P.z+25);sun.target.position.set(P.x,0,P.z);
- }else if(mode=='title'||mode=='pause'){const a=t*.12;C.position.set(7.5*7.5+Math.cos(a)*80,34,6.5*7.5+Math.sin(a)*70);C.lookAt(7.5*7.5,0,6.5*7.5);sun.position.set(80,70,50);sun.target.position.set(60,0,50)}
+ }else if(mode=='title'||mode=='pause'){const a=t*.12;C.position.set(7.5*TILE+Math.cos(a)*125,52,6.5*TILE+Math.sin(a)*105);C.lookAt(7.5*TILE,0,6.5*TILE);sun.position.set(7.5*TILE+60,90,6.5*TILE+40);sun.target.position.set(7.5*TILE,0,6.5*TILE)}
  R.render(S,C)}
 function finish(){mode='res';const order=[...cars].sort((a,b)=>(b.fin?1:0)-(a.fin?1:0)||(a.fin&&b.fin?a.ft-b.ft:b.cum-a.cum));const names=['You (red)','Green','Yellow','Purple'];
  const pr=order.indexOf(P)+1;$('rt').textContent=pr==1?'YOU WIN!':'FINISHED '+pr+['st','nd','rd','th'][Math.min(pr,4)-1];
