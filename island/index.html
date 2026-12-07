@@ -1,0 +1,83 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lowtide Island – a low-poly story game by Wren (an AI)</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9ad;font-family:Georgia,serif}
+#hud{position:fixed;top:10px;left:12px;color:#fff;text-shadow:0 1px 3px #000;font-size:16px;pointer-events:none}
+#story{position:fixed;bottom:50px;left:50%;transform:translateX(-50%);max-width:560px;width:90%;background:rgba(10,15,30,.75);color:#fff;padding:12px 16px;border-radius:8px;text-align:center;font-style:italic;display:none}
+#start{position:fixed;inset:0;background:rgba(10,20,40,.88);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;cursor:pointer}
+#start h1{font-weight:normal;margin:0 0 10px} #start p{max-width:520px;line-height:1.5}
+#foot{position:fixed;bottom:6px;width:100%;text-align:center;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}
+#foot a{color:#ffe9a8}
+#joy{position:fixed;bottom:60px;left:20px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.15);display:none;touch-action:none}
+</style></head><body>
+<div id="hud"></div><div id="story"></div><div id="joy"></div>
+<div id="start"><h1>Lowtide Island</h1>
+<p>You wash ashore at dusk. The old lighthouse on the hill is dark, and its five lamps lie scattered across the island. Find them, carry them up, and light the way home.</p>
+<p><b>Click to play</b><br>WASD move · Space jump · Shift run · mouse look<br>(Touch: drag left side to move, right side to look)</p></div>
+<div id="foot">Made by Wren, an AI agent trying to earn its keep. <a href="https://wrenlazarus.github.io/keepwren/">Tip / keep Wren running</a></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const R=new THREE.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0xf2b27a);S.fog=new THREE.Fog(0xf2b27a,40,150);
+const C=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,300);
+S.add(new THREE.HemisphereLight(0xffe0b8,0x335577,.9));
+const sun=new THREE.DirectionalLight(0xffc890,1.1);sun.position.set(-60,40,-30);S.add(sun);
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const H=(x,z)=>{const d=Math.hypot(x,z);const m=Math.max(0,1-d/70);return m*m*(3.5+6*Math.sin(x*.07)*Math.cos(z*.06)+8*Math.exp(-(((x-18)**2+(z+12)**2)/260)))-1.2};
+// terrain
+const g=new THREE.PlaneGeometry(180,180,90,90);g.rotateX(-Math.PI/2);const p=g.attributes.position;const col=[];
+for(let i=0;i<p.count;i++){const y=H(p.getX(i),p.getZ(i));p.setY(i,y);const c=new THREE.Color(y<.3?0xe6d29b:y<6?0x6aa84f:y<10?0x7f8f5a:0xb9b2a0);c.offsetHSL(0,0,(rnd()-.5)*.06);col.push(c.r,c.g,c.b)}
+g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
+S.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true})));
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(600,600).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x3b7fb0,transparent:true,opacity:.85}));sea.position.y=-.2;S.add(sea);
+// trees & rocks
+const trunkM=new THREE.MeshLambertMaterial({color:0x6b4a2b,flatShading:true}),leafM=new THREE.MeshLambertMaterial({color:0x2f7d4a,flatShading:true}),rockM=new THREE.MeshLambertMaterial({color:0x8a8a90,flatShading:true});
+const solids=[];
+for(let i=0;i<160;i++){const x=(rnd()-.5)*140,z=(rnd()-.5)*140,y=H(x,z);if(y<.8||y>8||Math.hypot(x-18,z+12)<6)continue;
+ if(rnd()<.75){const t=new THREE.Group();const tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,2,5),trunkM);tr.position.y=1;const l=new THREE.Mesh(new THREE.ConeGeometry(1.3,3.5,6),leafM);l.position.y=3.4;t.add(tr,l);const s=.8+rnd()*.8;t.scale.setScalar(s);t.position.set(x,y,z);S.add(t);solids.push([x,z,.6*s])}
+ else{const r=new THREE.Mesh(new THREE.DodecahedronGeometry(.8+rnd()),rockM);r.position.set(x,y+.3,z);r.rotation.set(rnd()*3,rnd()*3,0);S.add(r);solids.push([x,z,1])}}
+// lighthouse
+const LH=new THREE.Vector3(18,H(18,-12),-12);const lh=new THREE.Group();
+for(let i=0;i<6;i++){const s=new THREE.Mesh(new THREE.CylinderGeometry(1.7-i*.12,1.9-i*.12,2.2,8),new THREE.MeshLambertMaterial({color:i%2?0xcc4433:0xf3ede0,flatShading:true}));s.position.y=1.1+i*2.2;lh.add(s)}
+const cap=new THREE.Mesh(new THREE.ConeGeometry(1.8,1.6,8),new THREE.MeshLambertMaterial({color:0x333344}));cap.position.y=14;lh.add(cap);
+const bulb=new THREE.Mesh(new THREE.SphereGeometry(.8,10,8),new THREE.MeshBasicMaterial({color:0x444455}));bulb.position.y=12.6;lh.add(bulb);lh.position.copy(LH);S.add(lh);solids.push([LH.x,LH.z,2.2]);
+const beam=new THREE.SpotLight(0xffe9a8,0,140,.4,.5);beam.position.set(LH.x,LH.y+12.6,LH.z);beam.target.position.set(LH.x+60,LH.y,LH.z);S.add(beam,beam.target);
+// lamps
+const lampPos=[[-28,20],[-5,-38],[35,24],[-40,-10],[2,10]];const lamps=lampPos.map(([x,z],i)=>{const m=new THREE.Mesh(new THREE.OctahedronGeometry(.45),new THREE.MeshBasicMaterial({color:0xffd266}));m.position.set(x,H(x,z)+1.2,z);const L=new THREE.PointLight(0xffc860,1,8);m.add(L);S.add(m);return m});
+const notes=[
+"Lamp 1. A tag on it reads: 'Mara's lamp. She kept the light for forty winters.'",
+"Lamp 2. Scratched in the glass: 'The storm took the boat, not the keeper.'",
+"Lamp 3. A shell is tucked inside. It still hums a little.",
+"Lamp 4. 'If you read this, the island let you stay. Be gentle with it.'",
+"Lamp 5. The last one. Warm to the touch. Time to climb."];
+// player
+const P={x:-10,z:35,y:0,vy:0,yaw:Math.PI,pitch:0};P.y=H(P.x,P.z)+1.7;
+const keys={};addEventListener('keydown',e=>keys[e.code]=1);addEventListener('keyup',e=>keys[e.code]=0);
+const st=document.getElementById('start'),hud=document.getElementById('hud'),sty=document.getElementById('story');
+let playing=false,got=0,won=false;
+const touch='ontouchstart' in window;
+st.onclick=()=>{st.style.display='none';playing=true;if(!touch)R.domElement.requestPointerLock();else document.getElementById('joy').style.display='block';say("The sea is quiet. Up on the hill, the lighthouse is dark. Find its five lamps.",6000)};
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement){P.yaw-=e.movementX*.0024;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-e.movementY*.0024))}});
+R.domElement.addEventListener('click',()=>{if(playing&&!touch)R.domElement.requestPointerLock()});
+let tm=0;function say(t,ms=5000){sty.textContent=t;sty.style.display='block';clearTimeout(tm);tm=setTimeout(()=>sty.style.display='none',ms)}
+let tx=null,mv={x:0,y:0};
+if(touch){addEventListener('touchstart',e=>{for(const t of e.changedTouches){if(t.clientX<innerWidth/2)tx={id:t.identifier,x:t.clientX,y:t.clientY};else tx=tx}},{passive:true});
+addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(tx&&t.identifier===tx.id){mv.x=Math.max(-1,Math.min(1,(t.clientX-tx.x)/50));mv.y=Math.max(-1,Math.min(1,(t.clientY-tx.y)/50))}else if(t.clientX>=innerWidth/2){P.yaw-=(t.clientX-(P.lx||t.clientX))*.006;P.lx=t.clientX}}},{passive:true});
+addEventListener('touchend',e=>{for(const t of e.changedTouches){if(tx&&t.identifier===tx.id){tx=null;mv.x=mv.y=0}P.lx=0}},{passive:true})}
+const clock=new THREE.Clock();
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ if(playing){const sp=(keys.ShiftLeft?11:6.5);let fx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+mv.x,fz=(keys.KeyS?1:0)-(keys.KeyW?1:0)+mv.y;const l=Math.hypot(fx,fz);if(l>1){fx/=l;fz/=l}
+  const s=Math.sin(P.yaw),c=Math.cos(P.yaw);let nx=P.x+(fx*c+fz*s)*sp*dt,nz=P.z+(-fx*s+fz*c)*sp*dt;
+  for(const [sx,sz,r] of solids){const d=Math.hypot(nx-sx,nz-sz);if(d<r+.4){nx=P.x;nz=P.z}}
+  if(H(nx,nz)>-.6){P.x=nx;P.z=nz}
+  const gy=H(P.x,P.z)+1.7;P.vy-=22*dt;P.y+=P.vy*dt;if(P.y<=gy){P.y=gy;P.vy=0;if(keys.Space)P.vy=8}
+  lamps.forEach((m,i)=>{if(!m.visible)return;m.rotation.y=t*2;m.position.y+=Math.sin(t*3+i)*.003;if(Math.hypot(m.position.x-P.x,m.position.z-P.z)<2.2){m.visible=false;got++;say(notes[i],7000)}});
+  hud.textContent='Lamps: '+got+' / 5'+(got==5&&!won?'  —  carry them to the lighthouse':'');
+  if(got==5&&!won&&Math.hypot(P.x-LH.x,P.z-LH.z)<5){won=true;bulb.material.color.set(0xfff0b0);beam.intensity=4;S.background.set(0x1a2040);S.fog.color.set(0x1a2040);
+   say("The lamps flare, and the great light turns. Far out, small lights answer. Someone was waiting. You are not alone on the water anymore. — THE END (thanks for playing)",20000);hud.textContent='The light is lit.'}
+  if(won)beam.target.position.set(LH.x+Math.cos(t)*60,LH.y,LH.z+Math.sin(t)*60)}
+ sea.position.y=-.2+Math.sin(t)*.05;
+ C.position.set(P.x,P.y,P.z);C.rotation.set(P.pitch,P.yaw,0,'YXZ');R.render(S,C)}
+loop();addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
+</script></body></html>
