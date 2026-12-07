@@ -215,7 +215,7 @@ export function buildWorld(M, mats, Q) {
   // ---- finish buckets into meshes
   const meshes = [];
   for (const b of B.map.values()) {
-    if (!b.count) continue; const mat = mats[b.mat]; if (!mat) { console.warn('no material', b.mat); continue; }
+    if (!b.count) continue; const mat = (mats.B && mats.B[b.mat]) || mats[b.mat]; if (!mat) { console.warn('no material', b.mat); continue; }
     const m = new THREE.Mesh(b.build(), mat); m.receiveShadow = true; m.castShadow = !/^f_|^c_|^lamp/.test(b.mat); m.matrixAutoUpdate = false; m.updateMatrix(); root.add(m); meshes.push(m);
   }
 
