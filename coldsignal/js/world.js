@@ -312,11 +312,11 @@ export class LightPool {
       else if (want.has(s.lamp)) s.k = Math.min(1, s.k + dt * 4);
       const L = s.lamp;
       if (!L) { s.l.intensity = 0; continue; }
-      let I = L.outdoor ? 26 : L.emergency ? 2.4 : 6.5, col = L.outdoor ? 0xffc685 : L.emergency ? 0xff3322 : 0xfff1dc;
+      let I = L.outdoor ? 26 : L.emergency ? 4.2 : 6.5, col = L.outdoor ? 0xffc685 : L.emergency ? 0xff3322 : 0xfff1dc;
       if (L.emergency && power) I = 1.2;
       if (L.broken) I *= flick.broken;
       if (!L.outdoor && !L.emergency) I *= flick.all;
-      s.l.color.setHex(col); s.l.distance = L.outdoor ? 20 : L.emergency ? 7 : 9.5;
+      s.l.color.setHex(col); s.l.distance = L.outdoor ? 20 : L.emergency ? 9 : 9.5;
       s.l.intensity = I * s.k;
     }
   }

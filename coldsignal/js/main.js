@@ -507,7 +507,7 @@ function updateEnv(dt, power) {
   const inC = power ? 0x020304 : 0x000000;
   fog.color.setHex(inC).lerp(tmpColor.setHex(0x1a232c), outdoorK); scene.background.copy(fog.color);
   fog.density = 0.045 * (1 - outdoorK) + 0.085 * outdoorK;
-  hemi.intensity = (power ? 0.14 : 0.05) * (1 - outdoorK) + 0.55 * outdoorK;
+  hemi.intensity = (power ? 0.14 : 0.085) * (1 - outdoorK) + 0.55 * outdoorK;
   // snow follows the camera, drifting east with the wind
   snow.visible = out || nearOut;
   if (snow.visible) {
