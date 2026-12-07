@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cold Signal</title>
+<meta name="description" content="Cold Signal - a first-person survival horror game set in an Antarctic research station. Runs in the browser.">
+<meta name="theme-color" content="#05070a">
+<style>
+:root{--ink:#d9e1e6;--dim:#8d999f;--acc:#c9d8df;--warn:#d98a6c;--bg:#05070a;--mono:ui-monospace,'SF Mono','Cascadia Mono','Roboto Mono',Menlo,Consolas,monospace;--sans:'Helvetica Neue',Helvetica,Arial,system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+button{font:inherit;color:inherit}
+.hide{display:none!important}
+
+/* ---------- HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;font-family:var(--mono);text-shadow:0 1px 3px #000,0 0 8px #0008}
+#obj{position:absolute;left:calc(22px + env(safe-area-inset-left));top:calc(18px + env(safe-area-inset-top));font-size:12px;line-height:1.7;letter-spacing:.04em;color:var(--dim);max-width:46vw;transition:opacity .6s}
+#obj b{display:block;color:var(--ink);font-weight:500;font-size:13px;letter-spacing:.06em}
+#obj .done{color:#7f9a86}
+#obj.flash b{animation:objf 1.6s ease-out}
+@keyframes objf{0%{color:#fff;text-shadow:0 0 12px #bfe3ff}100%{}}
+#loc{position:absolute;left:50%;top:13%;transform:translateX(-50%);font-size:12px;letter-spacing:.45em;text-transform:uppercase;color:var(--ink);opacity:0;transition:opacity 1.2s;white-space:nowrap}
+#loc.on{opacity:.8}
+#cross{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff;opacity:.35;transition:all .15s}
+#cross.f{width:8px;height:8px;margin:-4px 0 0 -4px;opacity:.85;background:none;border:1.5px solid #fff}
+#prompt{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;font-size:14px;letter-spacing:.03em;white-space:nowrap;opacity:0;transition:opacity .12s}
+#prompt.on{opacity:1}
+#prompt .k{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border:1.5px solid var(--ink);border-radius:4px;font-size:12px;font-weight:600;background:#0006}
+#prompt.no .k{display:none}
+#prompt.no .t{color:var(--warn)}
+#subs{position:absolute;left:50%;bottom:calc(13% + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,86vw);text-align:center;font-family:var(--sans);font-size:16px;line-height:1.45}
+#subs div{margin-top:6px;transition:opacity .8s;opacity:1}
+#subs div.out{opacity:0}
+#subs .radio{color:#b9d4e4;font-style:italic}
+#meters{position:absolute;right:calc(24px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;align-items:flex-end;font-size:10px;letter-spacing:.2em;color:var(--dim)}
+.meter{display:flex;align-items:center;gap:9px;transition:opacity .5s}
+.bar{width:110px;height:3px;background:#ffffff1c;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);width:100%}
+#mBat.low .bar i{background:var(--warn);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.3}}
+#timer{position:absolute;right:calc(24px + env(safe-area-inset-right));top:calc(18px + env(safe-area-inset-top));font-size:22px;letter-spacing:.1em;color:var(--ink);text-align:right}
+#timer small{display:block;font-size:10px;letter-spacing:.3em;color:var(--dim)}
+#timer.red{color:#ff8b6f}
+#hint{position:absolute;left:50%;bottom:calc(5% + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:11px;letter-spacing:.12em;color:var(--dim);white-space:nowrap;transition:opacity 1s}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 45%,#000a 100%)}
+#hurt{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at center,transparent 35%,#5a0000cc 100%);transition:opacity .25s}
+#slats{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .35s;background:
+ linear-gradient(#000 0 0) top/100% 22% no-repeat,linear-gradient(#000 0 0) bottom/100% 22% no-repeat,
+ repeating-linear-gradient(180deg,#000 0 26px,#0000 26px 40px)}
+#slats.on{opacity:.96}
+#fade{position:fixed;inset:0;background:#000;pointer-events:none;z-index:20;opacity:1;transition:opacity 1.4s}
+
+/* ---------- overlays */
+.ov{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:4vh 4vw}
+.ov.dim{background:#000b;backdrop-filter:blur(2px)}
+.btn{display:block;width:100%;padding:11px 16px;margin:7px 0;background:transparent;border:1px solid #ffffff38;border-radius:2px;color:var(--ink);font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;text-align:left;transition:background .15s,border-color .15s}
+.btn:hover,.btn:focus-visible{background:#ffffff14;border-color:#ffffffa0;outline:none}
+.btn.sel{border-color:var(--ink);background:#ffffff18}
+.btn small{float:right;opacity:.5;letter-spacing:.1em}
+.panel{width:min(440px,92vw);font-family:var(--mono)}
+.h{font-size:11px;letter-spacing:.35em;color:var(--dim);text-transform:uppercase;margin:18px 0 6px}
+
+#menu{background:#030507;flex-direction:column}
+#snowbg{position:absolute;inset:0;width:100%;height:100%}
+#menu .panel{position:relative;z-index:1}
+#title{font-family:var(--sans);font-weight:200;font-size:clamp(34px,7vw,64px);letter-spacing:.42em;margin:0 0 4px;color:#e8eef1;white-space:nowrap;text-indent:.42em}
+#sub{font-family:var(--mono);font-size:11px;letter-spacing:.32em;color:var(--dim);margin-bottom:28px;text-transform:uppercase}
+.row{display:flex;gap:7px}.row .btn{text-align:center;padding:9px 6px;letter-spacing:.12em}
+#diffNote{font-size:11px;color:var(--dim);line-height:1.5;min-height:34px;margin-top:4px}
+#ctrls{font-size:12px;line-height:1.9;color:var(--dim)}
+#ctrls kbd{display:inline-block;min-width:22px;padding:0 5px;border:1px solid #ffffff40;border-radius:3px;font-family:var(--mono);font-size:11px;color:var(--ink);text-align:center;margin-right:6px}
+#credits{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.12em;color:#5a6569;z-index:1;font-family:var(--mono)}
+#credits a{color:#7d8a90}
+
+#load{position:fixed;inset:0;z-index:40;background:#030507;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--dim)}
+#load .bar{width:200px;margin-top:14px}
+#load .err{color:var(--warn);letter-spacing:.05em;max-width:80vw;text-align:center;margin-top:14px;line-height:1.6}
+
+#inv .panel{width:min(620px,94vw)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.slot{border:1px solid #ffffff24;padding:10px 8px 8px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;font-size:10px;letter-spacing:.12em;color:var(--ink);text-transform:uppercase;background:#ffffff06}
+.slot svg{width:38px;height:38px;stroke:var(--ink);fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.slot.empty{opacity:.28}
+.slot .n{color:var(--dim)}
+.logs{max-height:30vh;overflow:auto}
+.logs .btn{font-size:12px;letter-spacing:.06em;text-transform:none;padding:8px 12px;margin:4px 0}
+.close{margin-top:16px;font-size:11px;color:var(--dim);letter-spacing:.2em;text-align:center}
+
+#note .paper{width:min(560px,92vw);max-height:82vh;overflow:auto;background:#d8d3c4;color:#1d1c1a;padding:34px 38px 26px;box-shadow:0 12px 50px #000;position:relative;
+ background-image:linear-gradient(transparent 0 calc(100% - 1px),#0000000d 0),radial-gradient(ellipse at 30% 20%,#fff3 0,transparent 60%),radial-gradient(ellipse at 80% 90%,#7a6a4a22 0,transparent 55%);background-size:100% 28px,100% 100%,100% 100%}
+#note .paper h3{margin:0 0 16px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#4a463e;font-family:var(--mono);font-weight:600}
+#note .body{white-space:pre-wrap;font-size:17px;line-height:28px}
+#note .paper.type .body{font-family:'Courier New',Courier,var(--mono);font-size:14px}
+#note .paper.neat .body{font-family:'Bradley Hand','Segoe Print','Ink Free','Comic Neue',cursive;font-size:17px;color:#1b2235}
+#note .paper.scrawl{background-color:#bdb6a5;transform:rotate(-.6deg)}
+#note .paper.scrawl .body{font-family:'Segoe Print','Bradley Hand','Ink Free',cursive;font-size:19px;color:#3a1712;letter-spacing:.04em;font-weight:600}
+#note .close{color:#5d584c}
+
+#dlg .panel{width:min(480px,92vw)}
+#dlg h2{font-family:var(--sans);font-weight:300;letter-spacing:.2em;font-size:20px;margin:0 0 10px;text-transform:uppercase}
+#dlg p{font-size:13px;line-height:1.7;color:var(--dim);margin:0 0 18px}
+
+#pause .panel label{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;margin:12px 0}
+#pause input[type=range]{width:55%;accent-color:#c9d8df}
+
+#end{background:#000;flex-direction:column;opacity:0;transition:opacity 2.5s}
+#end.on{opacity:1}
+#end h1{font-family:var(--sans);font-weight:200;font-size:clamp(28px,6vw,52px);letter-spacing:.38em;margin:0 0 22px;text-indent:.38em;text-align:center}
+#end .txt{width:min(560px,90vw);white-space:pre-wrap;font-size:15px;line-height:1.75;color:#b8c2c7;font-family:Georgia,'Times New Roman',serif}
+#end .stats{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--dim);margin:26px 0 10px;text-transform:uppercase;text-align:center}
+#end .panel{width:min(300px,80vw)}
+
+#help{position:fixed;inset:0;z-index:31}
+@media (max-height:500px){#title{font-size:32px}#sub{margin-bottom:12px}.btn{padding:8px 12px;margin:5px 0}.h{margin:10px 0 4px}#ctrls{display:none}#subs{font-size:14px}}
+html.touch #cross{display:none}
+html.touch #prompt{top:auto;bottom:calc(38% + env(safe-area-inset-bottom))}
+html.touch #hint{display:none}
+html.touch #meters{right:auto;left:calc(50% - 60px);bottom:calc(10px + env(safe-area-inset-bottom))}
+html.touch #obj{left:calc(140px + env(safe-area-inset-left));font-size:11px}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<canvas id="c" tabindex="-1"></canvas>
+<div id="vig"></div><div id="hurt"></div><div id="slats"></div>
+<div id="hud" class="hide">
+  <div id="obj"></div>
+  <div id="loc"></div>
+  <div id="timer" class="hide"></div>
+  <div id="cross"></div>
+  <div id="prompt"><span class="k">E</span><span class="t"></span></div>
+  <div id="subs"></div>
+  <div id="meters">
+    <div class="meter" id="mBat"><span>LIGHT</span><div class="bar"><i></i></div></div>
+    <div class="meter" id="mSta"><span>BREATH</span><div class="bar"><i></i></div></div>
+  </div>
+  <div id="hint"></div>
+</div>
+<div id="fade"></div>
+
+<div id="menu" class="ov hide">
+  <canvas id="snowbg"></canvas>
+  <div class="panel">
+    <div id="title">COLD SIGNAL</div>
+    <div id="sub">Halvard Station &middot; Deep Field 4 &middot; Antarctica</div>
+    <button class="btn" id="bStart">Begin <small>Solo</small></button>
+    <div class="h">Difficulty</div>
+    <div class="row" id="diffRow"><button class="btn" data-d="easy">Easy</button><button class="btn sel" data-d="normal">Normal</button><button class="btn" data-d="hard">Hard</button></div>
+    <div id="diffNote"></div>
+    <div class="h">Controls</div>
+    <div id="ctrls">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp; <kbd>Shift</kbd> run &nbsp; <kbd>C</kbd> crouch</div>
+      <div><kbd>E</kbd> use / pick up &nbsp; <kbd>F</kbd> flashlight &nbsp; <kbd>R</kbd> swap battery</div>
+      <div><kbd>Tab</kbd> inventory &nbsp; <kbd>Esc</kbd> pause &nbsp; headphones recommended</div>
+    </div>
+  </div>
+  <div id="credits">Wren &middot; textures ambientCG (CC0) &middot; animation rig three.js examples / Mixamo &middot; <a href="../">more games</a></div>
+</div>
+
+<div id="pause" class="ov dim hide"><div class="panel">
+  <div id="title" style="font-size:28px;letter-spacing:.4em">PAUSED</div>
+  <button class="btn" id="bResume">Resume</button>
+  <label>Look sensitivity <input type="range" id="sens" min="0.3" max="2.5" step="0.05" value="1"></label>
+  <label>Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label>
+  <button class="btn" id="bQual">Graphics <small id="qualTxt">High</small></button>
+  <button class="btn" id="bInvert">Invert look <small id="invTxt">Off</small></button>
+  <button class="btn" id="bRestart">Restart</button>
+  <button class="btn" id="bQuit">Quit to title</button>
+</div></div>
+
+<div id="inv" class="ov dim hide"><div class="panel">
+  <div class="h" style="margin-top:0">Inventory</div>
+  <div class="slots" id="slots"></div>
+  <div class="h">Research logs <span id="logCount"></span></div>
+  <div class="logs" id="logs"></div>
+  <div class="close" id="invClose">TAB / ESC TO CLOSE</div>
+</div></div>
+
+<div id="note" class="ov dim hide"><div class="paper" id="paper"><h3 id="noteT"></h3><div class="body" id="noteB"></div><div class="close" id="noteClose">E / CLICK TO CLOSE</div></div></div>
+
+<div id="dlg" class="ov dim hide"><div class="panel"><h2 id="dlgT"></h2><p id="dlgP"></p><div id="dlgO"></div></div></div>
+
+<div id="end" class="ov hide">
+  <h1 id="endT"></h1>
+  <div class="txt" id="endP"></div>
+  <div class="stats" id="endS"></div>
+  <div class="panel"><button class="btn" id="bAgain">Play again</button><button class="btn" id="bMenu">Title screen</button></div>
+</div>
+
+<div id="load"><div id="loadT">LOADING HALVARD STATION</div><div class="bar"><i id="loadBar" style="width:0%"></i></div><div class="err hide" id="loadErr"></div></div>
+
+<script type="module" src="js/main.js"></script>
+</body></html>
