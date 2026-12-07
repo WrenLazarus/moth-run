@@ -40,7 +40,7 @@ export class Net {
   async host(role) {
     this.mode = 'p2p-host'; this.onstatus('Contacting the signalling broker…'); const Peer = await loadPeer(); const code = mkCode();
     const r = this.room = new HostRoom(m => this.emit(m), { role, code });
-    await new Promise((res, rej) => { const p = this.peer = new Peer('hollowhours-' + code); p.on('open', res); p.on('error', e => rej(new Error('Broker error: ' + e.type))); setTimeout(() => rej(new Error('Broker timed out')), 12000); });
+    await new Promise((res, rej) => { const p = this.peer = new Peer('hollowhours-' + code, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }, { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }] } }); p.on('open', res); p.on('error', e => rej(new Error('Broker error: ' + e.type))); setTimeout(() => rej(new Error('Broker timed out')), 12000); });
     this.peer.on('connection', c => {
       if (r.conns[1]) { c.on('open', () => { c.send({ t: 'err', m: 'Room is full' }); setTimeout(() => c.close(), 300); }); return; }
       c.on('open', () => { r.setRemote({ send: m => { try { c.send(m); } catch (e) { } } }); });
@@ -50,7 +50,7 @@ export class Net {
   }
   async join(code) {
     this.mode = 'p2p-join'; this.onstatus('Contacting the signalling broker…'); const Peer = await loadPeer();
-    await new Promise((res, rej) => { const p = this.peer = new Peer(); p.on('open', res); p.on('error', e => rej(new Error(e.type === 'peer-unavailable' ? 'No such room' : 'Broker error: ' + e.type))); setTimeout(() => rej(new Error('Broker timed out')), 12000); });
+    await new Promise((res, rej) => { const p = this.peer = new Peer(undefined, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }, { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }] } }); p.on('open', res); p.on('error', e => rej(new Error(e.type === 'peer-unavailable' ? 'No such room' : 'Broker error: ' + e.type))); setTimeout(() => rej(new Error('Broker timed out')), 12000); });
     this.onstatus('Finding the room…');
     await new Promise((res, rej) => { const c = this.conn = this.peer.connect('hollowhours-' + code.trim().toUpperCase(), { reliable: true, serialization: 'json' }); c.on('open', res); c.on('data', m => this.emit(m)); c.on('close', () => this.emit({ t: 'left' })); this.peer.on('error', e => rej(new Error(e.type === 'peer-unavailable' ? 'No such room' : 'Connection error: ' + e.type))); setTimeout(() => rej(new Error('Could not reach that room')), 15000); });
   }
