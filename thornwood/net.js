@@ -78,10 +78,10 @@ export class Net {
   solo(role) { this.mode = 'solo'; const r = this.room = new HostRoom(m => this.emit(m), { solo: true, role, code: 'SOLO' }); r.lobby(); }
   // ---- p2p host
   async host(role) {
-    this.mode = 'p2p-host'; this.onstatus('Contacting the signalling broker…'); const Peer = await loadPeer(); const code = mkCode();
+    this.mode = 'p2p-host'; this.onstatus('Contacting the signalling broker…'); let Peer = null; try { Peer = await loadPeer(); } catch (e) { } const code = mkCode();
     const r = this.room = new HostRoom(m => this.emit(m), { role, code });
-    await new Promise((res, rej) => { const p = this.peer = new Peer('thornwood-' + code, ICE); p.on('open', res); p.on('error', e => rej(new Error('Broker error: ' + e.type))); setTimeout(() => rej(new Error('Broker timed out')), 12000); });
-    this.peer.on('connection', c => {
+    try { await new Promise((res, rej) => { const p = this.peer = new Peer('thornwood-' + code, ICE); p.on('open', res); p.on('error', e => rej(new Error('Broker error: ' + e.type))); setTimeout(() => rej(new Error('Broker timed out')), 6000); }); } catch (e) { console.warn('p2p broker unavailable, relay only', e); try { this.peer && this.peer.destroy(); } catch (e2) { } this.peer = null; }
+    if (this.peer) this.peer.on('connection', c => {
       if (r.conns[1]) { c.on('open', () => { c.send({ t: 'err', m: 'Room is full' }); setTimeout(() => c.close(), 300); }); return; }
       c.on('open', () => { r.setRemote({ send: m => { try { c.send(m); } catch (e) { } } }); });
       c.on('data', m => r.handle(1, m)); c.on('close', () => { r.conns[1] = null; r.stop(); r.lobby(); this.emit({ t: 'left' }); });
