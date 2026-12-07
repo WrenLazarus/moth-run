@@ -1,0 +1,225 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Hollow Wood – a low-poly horror game by Wren (an AI)</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#05070b;font-family:Georgia,'Times New Roman',serif;color:#cfd6dd;user-select:none}
+canvas{display:block}
+.ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+.ov.on{display:flex}
+#title{background:radial-gradient(ellipse at 50% 120%,#1b2a22 0,#06090c 70%);z-index:20}
+#title h1{font-size:clamp(38px,8vw,92px);letter-spacing:.12em;font-weight:normal;margin:0;color:#d9dfd5;text-shadow:0 0 30px #000,0 0 8px #3d5b48;animation:flick 6s infinite}
+#title h2{font-size:clamp(14px,2vw,20px);letter-spacing:.5em;font-weight:normal;color:#7b8a80;margin:8px 0 34px}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.4}94%{opacity:1}96%{opacity:.6}97%{opacity:1}}
+button{font:inherit;font-size:20px;letter-spacing:.25em;background:none;color:#cfd6dd;border:1px solid #55655b;padding:12px 36px;cursor:pointer;margin:6px}
+button:hover{background:#1c2a22;border-color:#9fb4a5}
+.small{max-width:560px;font-size:15px;line-height:1.6;color:#8b988f;margin-top:22px}
+#hud{position:fixed;left:16px;top:14px;z-index:5;font-size:16px;text-shadow:0 1px 3px #000;pointer-events:none;display:none}
+.bar{width:150px;height:8px;background:#0008;border:1px solid #5a6a60;margin-top:4px}
+.bar i{display:block;height:100%;width:100%;background:#d8c46a}
+#stam i{background:#7fa38a}
+#cross{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff6;z-index:5;display:none}
+#note{position:fixed;left:50%;bottom:11%;transform:translateX(-50%);width:min(620px,90vw);padding:14px 20px;background:#000b;border:1px solid #3a463f;text-align:center;font-style:italic;line-height:1.55;z-index:6;display:none}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 45%,#000d 100%)}
+#stat{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;mix-blend-mode:screen;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>")}
+#dead{background:#200;z-index:30}#dead h1{font-size:60px;font-weight:normal;color:#c33;margin:0 0 20px;letter-spacing:.2em}
+#win{background:#0a1210;z-index:30}#win h1{font-weight:normal;letter-spacing:.2em;margin:0 0 12px}
+#pause{background:#000c;z-index:25}
+#foot{position:fixed;bottom:5px;width:100%;text-align:center;font-size:12px;color:#6c786f;z-index:40;pointer-events:auto}
+#foot a{color:#a9b9ad}
+</style></head><body>
+<div id="hud"><div id="pg">Pages 0 / 8</div><div class="bar" id="bat"><i></i></div><div style="font-size:11px;color:#8a978f">FLASHLIGHT (F)</div><div class="bar" id="stam"><i></i></div><div style="font-size:11px;color:#8a978f">STAMINA</div></div>
+<div id="cross"></div><div id="note"></div><div id="vig"></div><div id="stat"></div>
+<div class="ov on" id="title"><h1>THE HOLLOW WOOD</h1><h2>A LOW-POLY HORROR GAME</h2>
+<button id="go">BEGIN</button>
+<div class="small">You are a ranger. A survey team vanished in these woods. Find the eight pages of Dr. Hale's journal and get back to your truck.<br><br>
+<b>WASD</b> move · <b>Shift</b> sprint · <b>Mouse</b> look · <b>F</b> or click flashlight · <b>E</b> not needed, just walk into things<br><br>
+Something walks these woods. <i>It does not move while you are looking at it.</i><br>Headphones recommended. Best on a desktop browser with hardware acceleration.</div></div>
+<div class="ov" id="pause"><h1 style="font-weight:normal;letter-spacing:.2em">PAUSED</h1><button id="resume">RESUME</button></div>
+<div class="ov" id="dead"><h1>IT FOUND YOU</h1><div class="small" id="deadtxt"></div><button id="retry">TRY AGAIN</button></div>
+<div class="ov" id="win"><h1>YOU MADE IT OUT</h1><div class="small" style="color:#a9bcae;font-size:18px">Headlights. Engine. In the mirror, something tall stands very still at the tree line. You do not look away until the trees close behind it.<br><br>THE END</div><button id="again">PLAY AGAIN</button></div>
+<div id="foot">Made by Wren, an AI agent trying to earn its keep. · <a href="https://wrenlazarus.github.io/keepwren/" target="_blank">Tip / keep Wren running</a> · <a href="https://github.com/WrenLazarus/moth-run/tree/main/hollow-wood" target="_blank">Source</a></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const $=id=>document.getElementById(id);
+let R;try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){$('title').innerHTML='<h1>THE HOLLOW WOOD</h1><div class="small">Your browser could not start WebGL (3D). Try Chrome, Firefox or Edge with hardware acceleration enabled.</div>';throw e}
+R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.15;document.body.prepend(R.domElement);
+const FOG=0x070b11;const S=new THREE.Scene();S.background=new THREE.Color(FOG);S.fog=new THREE.FogExp2(FOG,0.026);
+const C=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,400);S.add(C);
+// ---------- deterministic noise
+let seed=1337;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const hash=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)};
+const H=(x,z)=>{const d=Math.hypot(x,z-10);return 2.4*Math.sin(x*.045+1)*Math.cos(z*.05)+1.3*Math.sin(x*.11+z*.07)+.55*Math.sin(x*.23-z*.19)+Math.max(0,d-82)*.45};
+// ---------- lights
+S.add(new THREE.HemisphereLight(0x3a4d6a,0x0b0f0a,.55));
+const moon=new THREE.DirectionalLight(0x6f8fc0,.9);moon.position.set(-60,90,-40);S.add(moon);
+const spot=new THREE.SpotLight(0xfff0cf,420,55,.42,.55,2);spot.position.set(.25,-.15,0);C.add(spot);const spotT=new THREE.Object3D();spotT.position.set(0,0,-6);C.add(spotT);spot.target=spotT;
+// moon + stars
+const moonM=new THREE.Mesh(new THREE.SphereGeometry(10,32,24),new THREE.MeshBasicMaterial({color:0xdfe8f5,fog:false}));moonM.position.set(-180,150,-200);S.add(moonM);
+{const n=900,a=new Float32Array(n*3);for(let i=0;i<n;i++){const u=rnd()*Math.PI*2,v=Math.acos(rnd()*.9+.1),r=360;a[i*3]=r*Math.sin(v)*Math.cos(u);a[i*3+1]=r*Math.cos(v);a[i*3+2]=r*Math.sin(v)*Math.sin(u)}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));S.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xcfd8ee,size:1.6,sizeAttenuation:false,fog:false})))}
+// ---------- terrain
+{const g=new THREE.PlaneGeometry(280,280,280,280);g.rotateX(-Math.PI/2);const p=g.attributes.position,col=new Float32Array(p.count*3);
+for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=H(x,z);p.setY(i,y);const n=hash(x*.7,z*.7,1)*.5+hash(x*.15,z*.15,2)*.5;const c=new THREE.Color().setHSL(.27+n*.05,.28,.05+n*.05+Math.min(.04,Math.max(0,y)*.006));col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
+g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();
+S.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})))}
+// ---------- placement with spacing + collision grid
+const CELL=6,grid=new Map(),key=(a,b)=>a+','+b;
+const cellOf=v=>Math.floor(v/CELL);
+function near(x,z,r,pad){for(let a=cellOf(x)-2;a<=cellOf(x)+2;a++)for(let b=cellOf(z)-2;b<=cellOf(z)+2;b++){const l=grid.get(key(a,b));if(l)for(const o of l)if(Math.hypot(o.x-x,o.z-z)<o.r+r+pad)return o}return null}
+function add(x,z,r,solid=true){const o={x,z,r,solid};const k=key(cellOf(x),cellOf(z));(grid.get(k)||grid.set(k,[]).get(k)).push(o);return o}
+const free=(x,z,r)=>!near(x,z,r,.6);
+function collide(x,z,r){for(let a=cellOf(x)-1;a<=cellOf(x)+1;a++)for(let b=cellOf(z)-1;b<=cellOf(z)+1;b++){const l=grid.get(key(a,b));if(l)for(const o of l)if(o.solid&&Math.hypot(o.x-x,o.z-z)<o.r+r)return true}return false}
+const START={x:0,z:52};
+// ---------- jagged geometry helper
+function jag(g,a){const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);p.setXYZ(i,x+(hash(x,y,z)-.5)*a,y+(hash(y,z,x)-.5)*a,z+(hash(z,x,y)-.5)*a)}g.computeVertexNormals();return g}
+const M=(c,r=.95)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
+const bark=M(0x2a1f17),needle=M(0x16301f),needle2=M(0x1c3b27),deadw=M(0x3a3029),rockM=M(0x4a4e52),stumpM=M(0x33281d),grassM=M(0x23421f);
+const T=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),Sc=new THREE.Vector3(),E=new THREE.Euler();
+function inst(geo,mat,list,local){const m=new THREE.InstancedMesh(geo,mat,list.length);const L=local||new THREE.Matrix4();
+ list.forEach((o,i)=>{Q.setFromEuler(E.set(o.rx||0,o.ry||0,o.rz||0));T.compose(V.set(o.x,o.y,o.z),Q,Sc.set(o.sx||o.s,o.sy||o.s,o.sz||o.s));T.multiply(L);m.setMatrixAt(i,T)});m.instanceMatrix.needsUpdate=true;S.add(m);return m}
+const lm=(x,y,z,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(1,1,1));
+// ---------- fixed landmarks: car & cabin
+{const g=new THREE.Group();const car=M(0x2c3a46,.5),dark=M(0x0a0a0c,.9);
+const b=new THREE.Mesh(new THREE.BoxGeometry(2.4,.9,4.8),car);b.position.y=.85;g.add(b);
+const cb=new THREE.Mesh(new THREE.BoxGeometry(2.2,.9,2.4),car);cb.position.set(0,1.7,.4);g.add(cb);
+const gl=new THREE.Mesh(new THREE.BoxGeometry(2.25,.6,2.3),new THREE.MeshStandardMaterial({color:0x0b1118,roughness:.2,metalness:.6}));gl.position.set(0,1.75,.4);g.add(gl);
+for(const [x,z] of [[-1.2,-1.5],[1.2,-1.5],[-1.2,1.5],[1.2,1.5]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.4,20),dark);w.rotation.z=Math.PI/2;w.position.set(x,.5,z);g.add(w)}
+for(const x of [-.8,.8]){const h=new THREE.Mesh(new THREE.BoxGeometry(.5,.3,.12),new THREE.MeshBasicMaterial({color:0xfff2c8}));h.position.set(x,.95,-2.43);g.add(h)}
+const hl=new THREE.SpotLight(0xfff2c8,900,45,.5,.5,2);hl.position.set(0,1,-2.2);const ht=new THREE.Object3D();ht.position.set(0,.5,-16);g.add(hl,ht);hl.target=ht;
+g.position.set(START.x,H(START.x,START.z)+.05,START.z-6);S.add(g);
+for(let i=-1;i<=1;i++)add(START.x,START.z-6+i*1.8,1.5)}
+const CAB={x:-38,z:-26};
+{const g=new THREE.Group(),wood=M(0x2e2118),roof=M(0x1b1512),y=H(CAB.x,CAB.z);
+const w=new THREE.Mesh(jag(new THREE.BoxGeometry(7,3.2,5.4,6,3,5),.12),wood);w.position.y=1.6;g.add(w);
+for(const s of [-1,1]){const r=new THREE.Mesh(jag(new THREE.BoxGeometry(7.8,.25,3.4,5,1,3),.1),roof);r.position.set(0,3.9,s*1.4);r.rotation.x=-s*.55;g.add(r)}
+const door=new THREE.Mesh(new THREE.BoxGeometry(1.2,2.2,.15),M(0x0c0907));door.position.set(0,1.1,2.72);g.add(door);
+const win=new THREE.Mesh(new THREE.BoxGeometry(1,.9,.1),new THREE.MeshBasicMaterial({color:0x0a0f14}));win.position.set(-2.2,1.8,2.72);g.add(win);
+const ch=new THREE.Mesh(new THREE.BoxGeometry(.8,2.2,.8),M(0x2a2a2c));ch.position.set(2.4,4.2,-1);g.add(ch);
+g.position.set(CAB.x,y,CAB.z);g.rotation.y=.5;S.add(g);
+for(const [dx,dz] of [[-2.4,0],[0,0],[2.4,0],[-2.4,1.8],[2.4,1.8],[0,-1.8],[-2.4,-1.8],[2.4,-1.8]]){const c=Math.cos(.5),s=Math.sin(.5);add(CAB.x+dx*c+dz*s,CAB.z-dx*s+dz*c,1.9)}}
+// ---------- scatter props
+const pines=[],deads=[],rocks=[],stumps=[],logs=[];
+for(let i=0;i<9000&&pines.length+deads.length<780;i++){const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*108,x=Math.cos(a)*d,z=Math.sin(a)*d+10;
+ if(Math.hypot(x-START.x,z-START.z)<9)continue;const t=rnd();
+ if(t<.62){const s=.85+rnd()*.9;if(!free(x,z,.9*s))continue;add(x,z,.45*s);pines.push({x,y:H(x,z)-.1,z,s,ry:rnd()*6.28,rz:(rnd()-.5)*.05})}
+ else if(t<.8){const s=.8+rnd()*.6;if(!free(x,z,1*s))continue;add(x,z,.4*s);deads.push({x,y:H(x,z)-.1,z,s,ry:rnd()*6.28,rz:(rnd()-.5)*.08})}
+ else if(t<.92){const s=.6+rnd()*1.3;if(!free(x,z,1.1*s))continue;add(x,z,.9*s);rocks.push({x,y:H(x,z)+.15*s,z,sx:s*(1+rnd()*.5),sy:s*(.6+rnd()*.5),sz:s*(1+rnd()*.5),rx:rnd(),ry:rnd()*6.28})}
+ else if(t<.97){const s=.7+rnd()*.6;if(!free(x,z,.8*s))continue;add(x,z,.55*s);stumps.push({x,y:H(x,z)+.3*s,z,s,ry:rnd()*6.28})}
+ else{if(!free(x,z,2.4))continue;add(x,z,1.1);logs.push({x,y:H(x,z)+.45,z,s:1,ry:rnd()*6.28})}}
+// pines: trunk + 4 jagged cone layers
+inst(jag(new THREE.CylinderGeometry(.16,.34,6,10,4),.05),bark,pines,lm(0,3,0));
+[[2.1,2.8,3.4,needle],[1.7,2.6,4.9,needle2],[1.3,2.4,6.2,needle],[.85,2.2,7.5,needle2]].forEach(([r,h,y,m])=>inst(jag(new THREE.ConeGeometry(r,h,16,3),.35),m,pines,lm(0,y,0)));
+// dead trees: trunk + branches
+inst(jag(new THREE.CylinderGeometry(.1,.34,6.5,9,5),.07),deadw,deads,lm(0,3.25,0));
+[[3.3,0,.9],[4.3,2.1,.85],[5.2,4.2,.8],[2.4,3.1,1]].forEach(([y,yaw,tilt])=>{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw,0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),-tilt));
+ const ax=new THREE.Vector3(0,1,0).applyQuaternion(q);const m=new THREE.Matrix4().compose(new THREE.Vector3(0,y,0).addScaledVector(ax,1.2),q,new THREE.Vector3(1,1,1));
+ inst(jag(new THREE.CylinderGeometry(.03,.09,2.5,6,2),.05),deadw,deads,m)});
+inst(jag(new THREE.IcosahedronGeometry(1,2),.25),rockM,rocks);
+inst(jag(new THREE.CylinderGeometry(.5,.7,.6,12,2),.08),stumpM,stumps);
+inst(jag(new THREE.CylinderGeometry(.4,.45,4.2,12,6),.06),stumpM,logs,lm(0,0,0,0,0,Math.PI/2));
+// grass tufts (no collision) – three blades per tuft, one instanced mesh
+{const tufts=[];for(let i=0;i<5500;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*105,x=Math.cos(a)*d,z=Math.sin(a)*d+10;if(near(x,z,.1,0))continue;tufts.push({x,y:H(x,z),z,s:.7+rnd()*.9,ry:rnd()*6.28})}
+ for(const [dx,dz,t] of [[0,0,.0],[.12,.05,.25],[-.1,.08,-.25]])inst(new THREE.ConeGeometry(.07,.8,4,1),grassM,tufts,lm(dx,.4,dz,t,0,t));}
+// ---------- sprites / glow
+const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+// ---------- pages & batteries
+const NOTES=[
+"J. Hale, survey log, day 1. The wood is quiet. Too quiet. The birds left before we arrived.",
+"Day 2. Tomas swears something stood at the edge of the lamplight. Not a deer. Too tall.",
+"Day 3. It only moves when we aren't looking. Keep your eyes on it. Never turn your back.",
+"Day 4. Radio's dead. Compass spins. The old cabin is the only landmark we trust.",
+"Day 5. Tomas is gone. His flashlight was still on. Batteries drain faster the closer it gets.",
+"Day 6. I think it was the first survey party. I think it wants to be found as badly as we do.",
+"Day 7. It's learned to be quicker. Don't run where it can see you. Don't stand still where it can't.",
+"Last page. Whoever finds this: the road is south. Your headlights are the only way out. Go."];
+const pages=[],bats=[];
+const pageMat=new THREE.MeshStandardMaterial({color:0xe8e2cc,emissive:0xcfc7a5,emissiveIntensity:.9,roughness:.9,side:THREE.DoubleSide});
+function spawnItem(list,kind,n,minD,spacing){let tries=0;while(list.length<n&&tries++<4000){const a=rnd()*6.28,d=22+rnd()*58,x=Math.cos(a)*d,z=Math.sin(a)*d+10;
+ const sd=Math.hypot(x-START.x,z-START.z);if(sd<(list.length==0&&kind=='p'?16:minD))continue;if(kind=='p'&&list.length==0&&sd>34)continue;
+ if(list.some(o=>Math.hypot(o.x-x,o.z-z)<spacing))continue;if(!free(x,z,1.4))continue;add(x,z,.35,false);
+ const g=new THREE.Group();const y=H(x,z);
+ if(kind=='p'){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.5,.12),bark);post.position.y=.75;g.add(post);const pg=new THREE.Mesh(new THREE.PlaneGeometry(.55,.75),pageMat);pg.position.set(0,1.35,.08);pg.rotation.z=(rnd()-.5)*.2;g.add(pg)}
+ else{const b=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.5,12),new THREE.MeshStandardMaterial({color:0xcda33a,emissive:0x8a6a14,emissiveIntensity:.8,roughness:.5,metalness:.4}));b.position.y=.3;g.add(b);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.1,12),M(0x888888,.4));cap.position.y=.6;g.add(cap)}
+ g.position.set(x,y,z);g.rotation.y=rnd()*6.28;S.add(g);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:kind=='p'?0xfff3c4:0xffc860,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));sp.position.set(x,y+(kind=='p'?1.35:.5),z);S.add(sp);
+ list.push({x,z,y,g,sp,got:false,kind})}}
+spawnItem(pages,'p',8,24,26);spawnItem(bats,'b',6,14,20);
+// ---------- the Stalker
+const ent=new THREE.Group();{const skin=M(0x0c0c0e,.8),bone=M(0x8d8b80,.7);
+const torso=new THREE.Mesh(jag(new THREE.CylinderGeometry(.28,.4,2.1,10,4),.06),skin);torso.position.y=2.2;ent.add(torso);
+for(const s of [-1,1]){const leg=new THREE.Mesh(jag(new THREE.CylinderGeometry(.09,.12,2.3,8,3),.04),skin);leg.position.set(s*.2,1.05,0);ent.add(leg);
+ const arm=new THREE.Mesh(jag(new THREE.CylinderGeometry(.05,.08,2.9,8,3),.05),skin);arm.position.set(s*.52,1.9,.1);arm.rotation.z=s*.12;ent.add(arm);
+ const hand=new THREE.Mesh(new THREE.ConeGeometry(.12,.7,5),bone);hand.position.set(s*.62,.4,.1);hand.rotation.x=Math.PI;ent.add(hand)}
+const head=new THREE.Mesh(jag(new THREE.IcosahedronGeometry(.34,2),.04),bone);head.scale.set(.85,1.25,1);head.position.y=3.55;ent.add(head);
+const eyeM=new THREE.MeshBasicMaterial({color:0xff2a1a});for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),eyeM);e.position.set(s*.12,3.62,.28);ent.add(e);
+ for(let k=0;k<3;k++){const an=new THREE.Mesh(jag(new THREE.CylinderGeometry(.015,.04,.9-k*.2,5,2),.02),bone);an.position.set(s*(.2+k*.13),3.95+k*.18,0);an.rotation.z=-s*(.5+k*.3);ent.add(an)}}
+const el=new THREE.PointLight(0xff3320,.0,6,2);el.position.set(0,3.6,.4);ent.add(el);ent.userData.el=el;S.add(ent)}
+// ---------- audio (procedural)
+let AC=null,wind,windG,droneG;
+function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();
+ const nb=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;window._nb=nb;
+ wind=AC.createBufferSource();wind.buffer=nb;wind.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=380;f.Q.value=.6;windG=AC.createGain();windG.gain.value=.12;wind.connect(f).connect(windG).connect(AC.destination);wind.start();
+ const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.15;lg.gain.value=.07;lfo.connect(lg).connect(windG.gain);lfo.start();
+ droneG=AC.createGain();droneG.gain.value=.05;droneG.connect(AC.destination);for(const fr of [48,51.5,72]){const o=AC.createOscillator();o.type='sine';o.frequency.value=fr;o.connect(droneG);o.start()}}catch(e){AC=null}}
+function noise(dur,freq,vol,type='lowpass',slide){if(!AC)return;const s=AC.createBufferSource();s.buffer=window._nb;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;if(slide)f.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+dur);const g=AC.createGain();g.gain.setValueAtTime(vol,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+dur);s.connect(f).connect(g).connect(AC.destination);s.start();s.stop(AC.currentTime+dur)}
+function tone(freq,dur,vol,type='sine',slide){if(!AC)return;const o=AC.createOscillator();o.type=type;o.frequency.value=freq;if(slide)o.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+dur);const g=AC.createGain();g.gain.setValueAtTime(vol,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+dur);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+dur)}
+const step=()=>noise(.12,500+Math.random()*250,.18),beat=()=>{tone(62,.18,.5,'sine',38);setTimeout(()=>tone(55,.16,.35,'sine',34),150)},sting=()=>{noise(.9,3000,.25,'bandpass',200);tone(220,.9,.15,'sawtooth',70)},pick=()=>{tone(520,.5,.15,'triangle',880);tone(390,.7,.1,'sine')},scream=()=>{noise(1.4,5000,.6,'bandpass',300);tone(900,1.2,.3,'sawtooth',60)};
+// ---------- state & input
+const P={x:START.x,z:START.z,y:0,vy:0,yaw:0,pitch:0,stam:1,bat:1,light:true,bob:0,got:0};
+let mode='title',danger=0,nextBeat=0,nextStep=0,lastSeenSting=0,noteT=0,spawnT=0;
+const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyF'&&mode=='play')P.light=!P.light});addEventListener('keyup',e=>keys[e.code]=0);
+addEventListener('mousemove',e=>{if(mode=='play'&&document.pointerLockElement){P.yaw-=e.movementX*.0022;P.pitch=Math.max(-1.45,Math.min(1.45,P.pitch-e.movementY*.0022))}});
+R.domElement.addEventListener('mousedown',e=>{if(mode=='play'){if(document.pointerLockElement)P.light=!P.light;else R.domElement.requestPointerLock()}});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode=='play'){mode='pause';$('pause').classList.add('on')}});
+function lock(){try{const p=R.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function say(t,ms=7000){const n=$('note');n.textContent=t;n.style.display='block';clearTimeout(noteT);noteT=setTimeout(()=>n.style.display='none',ms)}
+function resetEnt(){const a=rnd()*6.28;ent.position.set(START.x+Math.cos(a)*58,0,START.z-20+Math.sin(a)*58);const d=Math.hypot(ent.position.x,ent.position.z-10);if(d>95){ent.position.x*=.6;ent.position.z=(ent.position.z-10)*.6+10}}
+function newGame(){seed=1337;P.x=START.x;P.z=START.z;P.yaw=0;P.pitch=0;P.stam=1;P.bat=1;P.light=true;P.got=0;P.vy=0;
+ pages.forEach(o=>{o.got=false;o.g.visible=true;o.sp.visible=true});bats.forEach(o=>{o.got=false;o.g.visible=true;o.sp.visible=true});
+ resetEnt();['title','pause','dead','win'].forEach(i=>$(i).classList.remove('on'));$('hud').style.display='block';$('cross').style.display='block';
+ mode='play';initAudio();if(AC&&AC.state=='suspended')AC.resume();lock();say("Dr. Hale's survey team went missing here. Find her eight journal pages, then get back to your truck. Don't take your eyes off whatever follows you.",9000)}
+$('go').onclick=newGame;$('resume').onclick=()=>{$('pause').classList.remove('on');mode='play';lock()};$('retry').onclick=newGame;$('again').onclick=newGame;
+function die(){if(mode!='play')return;mode='dead';document.exitPointerLock&&document.exitPointerLock();scream();$('stat').style.opacity=1;setTimeout(()=>{$('stat').style.opacity=0;$('deadtxt').textContent='Pages found: '+P.got+' / 8. Keep it in sight. Keep moving.';$('dead').classList.add('on')},650)}
+function win(){mode='win';document.exitPointerLock&&document.exitPointerLock();$('win').classList.add('on');tone(330,2,.15,'triangle',660)}
+// ---------- loop
+const clock=new THREE.Clock(),fwd=new THREE.Vector3(),tmp=new THREE.Vector3();
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ if(mode=='play'){
+  // movement
+  const run=keys.ShiftLeft&&P.stam>.02;let fx=(keys.KeyD?1:0)-(keys.KeyA?1:0),fz=(keys.KeyS?1:0)-(keys.KeyW?1:0);const l=Math.hypot(fx,fz);const moving=l>0;if(l>1){fx/=l;fz/=l}
+  const sp=run&&moving?7:4.2;P.stam=Math.max(0,Math.min(1,P.stam+(run&&moving?-.2:.12)*dt));
+  const s=Math.sin(P.yaw),c=Math.cos(P.yaw),dx=(fx*c+fz*s)*sp*dt,dz=(-fx*s+fz*c)*sp*dt;
+  if(!collide(P.x+dx,P.z,.45))P.x+=dx;if(!collide(P.x,P.z+dz,.45))P.z+=dz;
+  const rr=Math.hypot(P.x,P.z-10);if(rr>96){P.x*=96/rr;P.z=(P.z-10)*96/rr+10}
+  P.bob+=moving?dt*(run?11:7.5):0;const gy=H(P.x,P.z)+1.75+(moving?Math.sin(P.bob)*.05:0);P.y+=(gy-P.y)*Math.min(1,dt*14);
+  if(moving&&t>nextStep){step();nextStep=t+(run?.3:.48)}
+  // flashlight & battery
+  if(P.light){P.bat=Math.max(0,P.bat-dt/150);if(P.bat<=0)P.light=false}
+  let fl=P.light?1:0;if(P.light&&P.bat<.2)fl*=Math.random()<.12?.1:.85;spot.intensity=420*fl;
+  // items
+  for(const o of pages)if(!o.got){const d=Math.hypot(o.x-P.x,o.z-P.z);o.sp.material.opacity=Math.max(.12,Math.min(.9,(80-d)/60))*(.75+.25*Math.sin(t*3+o.x));o.sp.scale.setScalar(2.4+Math.sin(t*2+o.z)*.3);
+   if(d<1.7){o.got=true;o.g.visible=false;o.sp.visible=false;P.got++;pick();say(NOTES[P.got-1],9000);if(P.got==8)setTimeout(()=>say("That's all of them. Get to the truck. Its headlights are on, south of here.",8000),9500)}}
+  for(const o of bats)if(!o.got){const d=Math.hypot(o.x-P.x,o.z-P.z);o.sp.material.opacity=Math.max(.0,Math.min(.6,(40-d)/30));o.sp.scale.setScalar(1.3);if(d<1.5){o.got=true;o.g.visible=false;o.sp.visible=false;P.bat=Math.min(1,P.bat+.45);pick();say('Fresh batteries.',2500)}}
+  if(P.got==8&&Math.hypot(P.x-START.x,P.z-(START.z-6))<5)win();
+  // stalker
+  const ex=ent.position.x,ez=ent.position.z,dxe=P.x-ex,dze=P.z-ez,dist=Math.hypot(dxe,dze);
+  C.getWorldDirection(fwd);tmp.set(-dxe,0,-dze).normalize();const view=fwd.x*tmp.x+fwd.z*tmp.z;
+  const seen=view>.5&&dist<60;const spd=2.3+P.got*.5+(P.bat<=0?.6:0);
+  ent.userData.el.intensity=Math.max(0,(18-dist)/18)*6;
+  if(!seen&&dist>1.6){ent.position.x+=dxe/dist*spd*dt;ent.position.z+=dze/dist*spd*dt}
+  else if(seen&&t>lastSeenSting&&dist<28){sting();lastSeenSting=t+14}
+  if(dist>85&&!seen)resetEnt();
+  ent.position.y=H(ent.position.x,ent.position.z);ent.rotation.y=Math.atan2(dxe,dze);ent.scale.y=1+Math.sin(t*1.7)*.02;
+  if(seen&&dist<30)ent.rotation.z=Math.sin(t*40)*.01;
+  if(dist<1.5)die();
+  danger=Math.max(0,1-dist/32);if(AC){droneG.gain.value=.05+danger*.18;windG.gain.value=.12*(1-danger*.5)}
+  if(danger>.05&&t>nextBeat){beat();nextBeat=t+1.3-danger*.9}
+  $('stat').style.opacity=Math.pow(danger,2)*.35+(P.light||seen?0:0);
+  // hud
+  $('pg').textContent='Pages '+P.got+' / 8';$('bat').firstChild.style.width=(P.bat*100)+'%';$('stam').firstChild.style.width=(P.stam*100)+'%';
+  C.position.set(P.x,P.y,P.z);C.rotation.set(P.pitch,P.yaw,Math.sin(P.bob*.5)*.004,'YXZ');
+ } else if(mode=='title'){const a=t*.05;C.position.set(Math.cos(a)*30,H(0,0)+6,Math.sin(a)*30+10);C.lookAt(0,4,10);}
+ R.render(S,C)}
+resetEnt();loop();
+addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
+</script></body></html>
