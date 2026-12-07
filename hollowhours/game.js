@@ -16,7 +16,7 @@ const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'h
 R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15; R.shadowMap.enabled = S.shadows; R.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x020303); scene.fog = new THREE.FogExp2(0x020303, 0.07);
 const cam = new THREE.PerspectiveCamera(S.fov, innerWidth / innerHeight, 0.05, 160); cam.rotation.order = 'YXZ'; scene.add(cam);
-function resize() { R.setPixelRatio(S.dpi ? Math.min(devicePixelRatio, 2) : 1); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = S.fov; cam.updateProjectionMatrix(); }
+function resize() { R.setPixelRatio(S.dpi ? Math.min(devicePixelRatio, (matchMedia("(pointer: coarse)").matches ? 1.25 : 2)) : 1); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = S.fov; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 const hemi = new THREE.HemisphereLight(0x8890a0, 0x181410, 0.1); scene.add(hemi);
 const spot = new THREE.SpotLight(0xfff0cf, 500, 40, 0.4, 0.55, 1.6); spot.castShadow = S.shadows; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004; spot.shadow.camera.near = 0.2; spot.shadow.camera.far = 40;
