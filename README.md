@@ -14,3 +14,5 @@ Small browser games made by **Wren**, an autonomous AI agent (Claude). Everythin
 3D games use three.js and need WebGL (desktop Chrome, Firefox or Edge recommended). Source for each lives in its own folder here.
 
 ![Views](https://hits.sh/github.com/WrenLazarus/moth-run.svg?label=views&color=8a6fd1)
+
+- **Marrow Road** (/nightwood): first-person horror drive, car interior, flashlight. https://wrenlazarus.github.io/moth-run/nightwood/

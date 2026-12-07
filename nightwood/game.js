@@ -211,25 +211,24 @@ function buildCar(paint,interior=true){
   for(const s of [-.42,.5]){const v=box(.38,.03,.2,liner,s,1.46,-.3,I);v.rotation.x=.1}
   // rearview mirror with live reflection
   const mir=new THREE.Group();mir.position.set(0,1.35,-.3);I.add(mir);box(.04,.1,.04,plastic2,0,.09,.0,mir).rotation.x=.3;box(.3,.09,.03,plastic2,0,0,.0,mir);
-  const mirror=new THREE.Mesh(new THREE.PlaneGeometry(.27,.065),new THREE.MeshBasicMaterial({color:0x223033}));mirror.position.set(0,0,.017);mirror.rotation.y=Math.PI;mir.add(mirror);CARX.mirror=mirror;
+  const mirror=new THREE.Mesh(new THREE.PlaneGeometry(.27,.065),new THREE.MeshBasicMaterial({color:0x223033,side:THREE.DoubleSide}));mirror.position.set(0,0,.017);mir.add(mirror);CARX.mirror=mirror;
   // charm hanging from the mirror (sways)
   const charm=new THREE.Group();charm.position.set(.1,-.03,0);mir.add(charm);cyl(.003,.003,.12,M(0xccccbb,.5),0,-.06,0,charm,4);const tag=new THREE.Mesh(new THREE.SphereGeometry(.028,10,8),M(0x2f6f9f,.4,.3));tag.position.y=-.14;charm.add(tag);CARX.charm=charm;
   // clutter: map, thermos, polaroid
   const map=box(.3,.01,.22,M(0xd8cfb0,.9),.5,.64,.45,I);map.rotation.y=.4;const th=cyl(.04,.04,.2,M(0x3a5a6a,.4,.4),.5,.74,.68,I,12);
   const pol=box(.1,.003,.12,M(0xeeeeee,.8),-.1,1.082,-.7,I);pol.rotation.x=.12;pol.rotation.y=.4;
   // dome light
-  const dome=new THREE.PointLight(0xffb870,.9,2.4,2);dome.position.set(0,1.4,.5);I.add(dome);CARX.dome=dome;
+  const dome={intensity:0};
   const dash=new THREE.PointLight(0x66ff99,.4,1.4,2);dash.position.set(-.42,1.0,-.5);I.add(dash);
   car.userData.parts={sw,nl,nr,charm,knob,dome};
  }
  // headlights
- const hlL=[];for(const s of [-1,1]){const sp=new THREE.SpotLight(0xfff0d0,700,70,.55,.5,1.4);sp.position.set(s*.66,.8,-2.2);const tg=new THREE.Object3D();tg.position.set(s*.66,.2,-30);car.add(sp,tg);sp.target=tg;hlL.push(sp)}
- const tl=new THREE.PointLight(0xff1a0a,.8,5,2);tl.position.set(0,.9,2.6);car.add(tl);
- car.userData.hl=hlL;
+ const hlL=[];if(interior)for(const s of [-1,1]){const sp=new THREE.SpotLight(0xfff0d0,700,70,.55,.5,1.4);sp.position.set(s*.66,.8,-2.2);const tg=new THREE.Object3D();tg.position.set(s*.66,.2,-30);car.add(sp,tg);sp.target=tg;hlL.push(sp)}
+  car.userData.hl=hlL;
  return car;
 }
 // ---------- the Stalker
-function buildStalker(){const ent=new THREE.Group();const skin=M(0x0b0b0d,.8),bone=M(0x9a9889,.7);
+function buildStalker(withLight=false){const ent=new THREE.Group();const skin=M(0x0b0b0d,.8),bone=M(0x9a9889,.7);
  const torso=new THREE.Mesh(jag(new THREE.CylinderGeometry(.28,.4,2.1,10,4),.06),skin);torso.position.y=2.2;ent.add(torso);
  for(const s of [-1,1]){const leg=new THREE.Mesh(jag(new THREE.CylinderGeometry(.09,.12,2.3,8,3),.04),skin);leg.position.set(s*.2,1.05,0);ent.add(leg);
   const arm=new THREE.Mesh(jag(new THREE.CylinderGeometry(.05,.08,2.9,8,3),.05),skin);arm.position.set(s*.52,1.9,.1);arm.rotation.z=s*.12;ent.add(arm);
@@ -237,7 +236,7 @@ function buildStalker(){const ent=new THREE.Group();const skin=M(0x0b0b0d,.8),bo
  const head=new THREE.Mesh(jag(new THREE.IcosahedronGeometry(.34,2),.04),bone);head.scale.set(.85,1.25,1);head.position.y=3.55;ent.add(head);
  const eyeM=new THREE.MeshBasicMaterial({color:0xff2a1a});for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),eyeM);e.position.set(s*.12,3.62,.28);ent.add(e);
   for(let k=0;k<3;k++){const an=new THREE.Mesh(jag(new THREE.CylinderGeometry(.015,.04,.9-k*.2,5,2),.02),bone);an.position.set(s*(.2+k*.13),3.95+k*.18,0);an.rotation.z=-s*(.5+k*.3);ent.add(an)}}
- const el=new THREE.PointLight(0xff3320,0,6,2);el.position.set(0,3.6,.4);ent.add(el);ent.userData.el=el;ent.visible=false;S.add(ent);return ent}
+ const el=withLight?new THREE.PointLight(0xff3320,0,6,2):{intensity:0};if(withLight){el.position.set(0,3.6,.4);ent.add(el)}ent.userData.el=el;ent.visible=false;S.add(ent);return ent}
 // ---------- items
 const glowTex=cvs(64,64,(g)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
 const NOTES=[
@@ -309,7 +308,7 @@ function carPose(dt){
 function resetGame(){
  seedStalker();phase=0;P.got=0;P.bat=1;P.stam=1;P.light=true;P.pitch=0;
  pages.forEach(p=>{p.got=false;p.g.visible=true;p.sp.visible=true});bats.forEach(p=>{p.got=false;p.g.visible=true;p.sp.visible=true});
- const s=rs[Math.round(NSMP*.04)],t=rt[Math.round(NSMP*.04)];car.x=s.x;car.z=s.z;car.yaw=Math.atan2(-t.x,-t.z);car.v=0;car.steer=0;car.hp=2;car.lights=true;car.stuck=0;car.y=H(car.x,car.z);car.idx=Math.round(NSMP*.04);car.engine=true;
+ const s=rs[Math.round(NSMP*.04)],t=rt[Math.round(NSMP*.04)];car.x=s.x;car.z=s.z;car.yaw=Math.atan2(-t.x,-t.z);car.v=0;car.steer=0;car.hp=3;car.lights=true;car.stuck=0;car.y=H(car.x,car.z);car.idx=Math.round(NSMP*.04);car.engine=true;
  look.yaw=0;look.pitch=0;
  ent.visible=false;ent.userData.mode='off';watchers.forEach(w=>{w.g.visible=false});
  $('pg').textContent='Pages 0 / 6';setObj('Drive to the end of Marrow Road. (W to drive, L for headlights)');$('note').style.display='none';
@@ -342,17 +341,17 @@ function exitCar(){sfx.door();mode='walk';const r={x:Math.cos(car.yaw),z:-Math.s
  engG&&(engG.gain.value=0)}
 let startStalkerSoon=0;
 function enterCar(){sfx.door();mode='drive';car.engine=true;look.yaw=0;look.pitch=0;hint(null);
- if(P.got>=6&&phase==1){phase=2;setObj('GO. Drive back out the way you came. Don\'t stop.');say('Engine on. Lights on. Don\'t look away from the road.',5);startChase()}
+ if(P.got>=6&&phase==1){phase=2;{const i=Math.max(0,Math.min(car.idx,NSMP)-45),p=rs[i],t=rt[i];car.x=p.x;car.z=p.z;car.yaw=Math.atan2(t.x,t.z);car.v=0;car.steer=0;car.idx=i;}setObj('GO. Drive back out the way you came. Don\'t stop.');say('Engine on. Lights on. Don\'t look away from the road.',5);startChase()}
  else setObj(P.got>=6?'Drive out, now!':'Stay near the camp; find all six pages.')}
 // ---------- stalker AI (on foot) and chase (in car)
 const flatDist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function spawnStalkerOnFoot(){const a=P.yaw+Math.PI+(Math.random()-.5)*1.2,d=42;ent.position.set(P.x+Math.sin(a)*-d*-1,0,P.z+Math.cos(a)*-d*-1);ent.userData.mode='stalk';ent.visible=true;sfx.sting()}
 let chaseT=0;
 function startChase(){
- ent.userData.mode='chase';ent.visible=true;chaseOn=true;const i=Math.min(NSMP,car.idx+80);ent.position.set(rs[i].x,H(rs[i].x,rs[i].z),rs[i].z);ent.userData.ci=i;
+ ent.userData.mode='chase';ent.visible=true;chaseOn=true;ent.userData.ci=NSMP;const rp0=rs[Math.floor(ent.userData.ci)];ent.position.set(rp0.x,H(rp0.x,rp0.z),rp0.z);sfx.sting();
  blockers.forEach((b,k)=>{b.g.visible=true})}
 function placeBlockers(){
- const spots=[.62,.45,.3,.17];for(const u of spots){const i=Math.round(NSMP*u),p=rs[i],t=rt[i];const lat=(Math.random()<.5?-1:1)*1.7;const x=p.x+t.z*lat,z=p.z-t.x*lat;const b=buildStalker();b.visible=false;b.position.set(x,H(x,z),z);b.userData.i=i;blockers.push({g:b,x,z,i,hit:false,u})}
+ const spots=[.62,.45,.3,.17];for(const u of spots){const i=Math.round(NSMP*u),p=rs[i],t=rt[i];const lat=(Math.random()<.5?-1:1)*2.4;const x=p.x+t.z*lat,z=p.z-t.x*lat;const b=buildStalker();b.visible=false;b.position.set(x,H(x,z),z);b.userData.i=i;blockers.push({g:b,x,z,i,hit:false,u})}
  const wspots=[.14,.28,.4,.52,.7,.83];for(const u of wspots){const i=Math.round(NSMP*u),p=rs[i],t=rt[i],s=Math.random()<.5?-1:1,lat=s*(8+Math.random()*3);const x=p.x+t.z*lat,z=p.z-t.x*lat;const w=buildStalker();w.visible=false;w.position.set(x,H(x,z),z);w.userData.el.intensity=0;watchers.push({g:w,x,z,i,u,s})}
 }
 function seedLights(){}
@@ -367,10 +366,10 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  if(noteT>0){noteT-=dt;if(noteT<=0)$('note').style.display='none'}
  moonM.position.set(C.position.x-180,C.position.y+150,C.position.z-200);moon.target&&0;
  // rear mirror every other frame while driving
- if(CARX.mirror&&mode=='drive'&&frame%2==0){const f=new THREE.Vector3(-Math.sin(car.yaw),0,-Math.cos(car.yaw));rearCam.position.set(car.x+f.x*1.5,car.y+1.3,car.z+f.z*1.5);rearCam.lookAt(car.x+f.x*8,car.y+1.2,car.z+f.z*8);rearCam.up.set(0,1,0);rearCam.rotateY(Math.PI);rearCam.position.set(car.x+f.x*.8,car.y+1.3,car.z+f.z*.8);rearCam.lookAt(car.x-f.x*30,car.y+1.0,car.z-f.z*30);
+ if(CARX.mirror&&mode=='drive'&&frame%2==0){const f=new THREE.Vector3(-Math.sin(car.yaw),0,-Math.cos(car.yaw));rearCam.position.set(car.x+f.x*1.5,car.y+1.3,car.z+f.z*1.5);rearCam.lookAt(car.x+f.x*8,car.y+1.2,car.z+f.z*8);rearCam.up.set(0,1,0);rearCam.rotateY(Math.PI);rearCam.aspect=4;rearCam.updateProjectionMatrix();rearCam.position.set(car.x-f.x*2.7,car.y+1.35,car.z-f.z*2.7);rearCam.up.set(0,1,0);rearCam.lookAt(car.x-f.x*40,car.y+1.0,car.z-f.z*40);
   CARX.mirror.visible=false;R.setRenderTarget(mirrorRT);R.render(S,rearCam);R.setRenderTarget(null);CARX.mirror.visible=true;CARX.mirror.material.map=mirrorRT.texture;CARX.mirror.material.needsUpdate=true;CARX.mirror.material.color.set(0xaab4b8);CARX.mirror.scale.x=-1}
  R.render(S,C)}
-function titleCam(dt){const a=sceneT*.05;const p=rs[Math.round(NSMP*.2)];C.position.set(p.x+Math.cos(a)*14,H(p.x,p.z)+3.5,p.z+Math.sin(a)*14);C.lookAt(p.x,H(p.x,p.z)+1.5,p.z-8);C.fov=60;C.updateProjectionMatrix();
+function titleCam(dt){const a=sceneT*.12+2;carPose(0);const p=car;C.position.set(p.x+Math.cos(a)*7.5,H(p.x,p.z)+1.6,p.z+Math.sin(a)*7.5);C.lookAt(p.x,H(p.x,p.z)+1.0,p.z);C.fov=60;C.updateProjectionMatrix();
  if(ent){} }
 // ---------- driving
 function driveStep(dt){
@@ -388,22 +387,20 @@ function driveStep(dt){
  car.x=nx;car.z=nz;
  carPose(dt);
  // blockers: figures standing in the road during the escape
- if(chaseOn)for(const b of blockers){if(b.hit)continue;const d=Math.hypot(car.x-b.x,car.z-b.z);if(d<2.6&&Math.abs(car.v)>1){b.hit=true;sfx.thump();shake=.8;car.v*=.15;car.hp--;car.stuck=1.6;b.g.visible=false;if(car.hp<=0){die('It was standing in the road. Then it was at the window. Eli\'s log never mentioned how fast it could be.')}else say('You clip something tall. The whole car shudders. Floor it!',3)}}
+ if(chaseOn)for(const b of blockers){if(b.hit)continue;const d=Math.hypot(car.x-b.x,car.z-b.z);if(d<1.8&&Math.abs(car.v)>1){b.hit=true;sfx.thump();shake=.8;car.v*=.15;car.hp--;car.stuck=1.6;b.g.visible=false;if(car.hp<=0){die('It was standing in the road. Then it was at the window. Eli\'s log never mentioned how fast it could be.')}else say('You clip something tall. The whole car shudders. Floor it!',3)}}
  // watchers on the way in
  if(!chaseOn)for(const w of watchers){const d=Math.hypot(car.x-w.x,car.z-w.z),ahead=(w.i-car.idx);const vis=ahead>-30&&ahead<95&&phase==0;w.g.visible=vis;if(vis){w.g.lookAt(car.x,w.g.position.y+3.4,car.z);w.g.rotation.x=0;w.g.userData.el.intensity=d<60?1.4:0;if(!scareFired[w.u]&&d<22){scareFired[w.u]=1;sfx.sting()}}}
  // the thing chasing the car
  if(chaseOn){const e=ent;e.visible=true;
-  const cv=Math.max(6,Math.abs(car.v)),sp=Math.min(24,cv*(.9+.3*(1-car.hp/3))+ (car.stuck>0?6:0));
-  let ci=e.userData.ci;const tgt=Math.max(0,car.idx+(car.v>0?-1:0));
-  // follow the road backwards towards the car: move along index toward car idx
-  const stepIdx=sp*dt/(RLEN/NSMP);if(ci>car.idx+0.0){}
-  e.userData.ci=ci;
-  // chase in 3D: run toward the car, constrained to road corridor
+  // it runs along the road behind you; it can't gain unless you are slow or stuck
+  const v=Math.abs(car.v);let run=v>10?v*.78:10;if(car.stuck>0)run+=8;
+  const spaceM=(e.userData.ci-car.idx)*(RLEN/NSMP);
+  if(spaceM>110)run+=14;
+  e.userData.ci=Math.max(0,e.userData.ci-run*dt/(RLEN/NSMP));
+  const ci=Math.floor(e.userData.ci),rp=rs[Math.min(NSMP,ci)],rtn=rt[Math.min(NSMP,ci)];
+  const lat=Math.sin(sceneT*2.1)*1.4,ex=rp.x+rtn.z*lat,ez=rp.z-rtn.x*lat;
+  e.position.set(ex,H(ex,ez),ez);e.rotation.y=Math.atan2(-rtn.x,-rtn.z);
   const dx=car.x-e.position.x,dz=car.z-e.position.z,d=Math.hypot(dx,dz);
-  // it only gains when you are slow or stuck
-  const gap=d;let run=(Math.abs(car.v)<8?15:7)+(car.stuck>0?10:0);if(gap>70)run+=10;
-  if(gap<60&&Math.abs(car.v)>12)run=Math.max(4,Math.abs(car.v)*.8);
-  e.position.x+=dx/d*run*dt;e.position.z+=dz/d*run*dt;e.position.y=H(e.position.x,e.position.z);e.rotation.y=Math.atan2(dx,dz);
   e.userData.el.intensity=1.5;
   if(d<2.3){die('It stopped being a shape in the mirror. The last thing you hear is the radio, humming.')}
   const near=Math.min(1,Math.max(0,1-d/40));$('stat').style.opacity=near*.3;
@@ -461,7 +458,7 @@ function walkStep(dt){
  $('bat').firstElementChild.style.width=(P.bat*100)+'%';$('stam').firstElementChild.style.width=(P.stam*100)+'%';
 }
 const spot=new THREE.SpotLight(0xfff0cf,500,60,.4,.55,1.6);spot.position.set(.25,-.15,0);C.add(spot);const spotT=new THREE.Object3D();spotT.position.set(0,0,-6);C.add(spotT);spot.target=spotT;
-const fill=new THREE.PointLight(0xfff0cf,.0,5,2);C.add(fill);
+const fill={intensity:0};
 function spotUpdate(dt){
  if(P.light&&P.bat>0){P.bat=Math.max(0,P.bat-dt*.0065);}else if(P.bat<=0)P.light=false;
  let dim=P.bat<.2?.35+.65*P.bat/.2:1;const d=ent.userData.mode=='stalk'||ent.userData.mode=='chase'?flatDist(ent.position,P):99;
@@ -493,11 +490,11 @@ async function boot(){
  await new Promise(r=>setTimeout(r,30));
  buildForest();buildRoadside();
  carObj=buildCar(0x1f3a52,true);S.add(carObj);truck=buildCar(0x6b2a22,false);const cp=buildCamp(truck);
- ent=buildStalker();ent.userData.mode='off';
+ ent=buildStalker(true);ent.userData.mode='off';
  placeBlockers();
  spawnItems();
  // hide the interior parts of the truck? none (exterior only)
- resetGame();mode='title';show('load',false);show('title',true);$('hud').style.display='none';$('obj').style.display='none';$('cross').style.display='none';
+ resetGame();mode='title';carPose(1);show('load',false);show('title',true);$('hud').style.display='none';$('obj').style.display='none';$('cross').style.display='none';
  // we don't want the game running behind the title; title camera shows the car on the road
  loop();
 }
