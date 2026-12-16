@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14121c">
+<title>Wanderkin</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#14121c;overflow:hidden;-webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none;font-family:system-ui,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#wrap{flex:1 1 auto;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#000;box-shadow:0 0 0 4px #24202e,0 8px 30px #0008}
+#pad{display:none;width:100%;max-width:560px;height:190px;flex:0 0 auto;padding:6px 18px 18px;position:relative}
+body.touch #pad{display:block}
+#dpad{position:absolute;left:18px;top:14px;width:150px;height:150px}
+#dpad .b{position:absolute;width:50px;height:50px;background:#3a3448;border:0;box-shadow:inset 0 -4px 0 #25202f;touch-action:none}
+#dpad .b.on{background:#2a2536;box-shadow:inset 0 3px 0 #1c1824}
+#dpad [data-k=up]{left:50px;top:0;border-radius:8px 8px 0 0}
+#dpad [data-k=down]{left:50px;top:100px;border-radius:0 0 8px 8px}
+#dpad [data-k=left]{left:0;top:50px;border-radius:8px 0 0 8px}
+#dpad [data-k=right]{left:100px;top:50px;border-radius:0 8px 8px 0}
+#dpad .c{position:absolute;left:50px;top:50px;width:50px;height:50px;background:#3a3448}
+#dpad .b::after{content:"";position:absolute;left:50%;top:50%;width:0;height:0;border:8px solid transparent;transform:translate(-50%,-50%)}
+#dpad [data-k=up]::after{border-bottom-color:#8d84a3;margin-top:-4px}
+#dpad [data-k=down]::after{border-top-color:#8d84a3;margin-top:4px}
+#dpad [data-k=left]::after{border-right-color:#8d84a3;margin-left:-4px}
+#dpad [data-k=right]::after{border-left-color:#8d84a3;margin-left:4px}
+.rb{position:absolute;border-radius:50%;border:0;width:62px;height:62px;font:bold 20px system-ui,sans-serif;color:#fff8;touch-action:none}
+#ka{right:22px;top:30px;background:#c8484a;box-shadow:inset 0 -5px 0 #8e2f33}
+#kb{right:96px;top:70px;background:#c8484a;box-shadow:inset 0 -5px 0 #8e2f33}
+.rb.on{filter:brightness(.8);transform:translateY(2px)}
+#ks{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:70px;height:22px;border-radius:11px;border:0;
+  background:#4a4458;color:#cfc8dc;font:bold 11px system-ui,sans-serif;letter-spacing:1px;touch-action:none}
+#ks.on{background:#363042}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="240" height="160" aria-label="Wanderkin"></canvas></div>
+<div id="pad">
+  <div id="dpad"><button class="b" data-k="up" aria-label="up"></button><button class="b" data-k="left" aria-label="left"></button><div class="c"></div><button class="b" data-k="right" aria-label="right"></button><button class="b" data-k="down" aria-label="down"></button></div>
+  <button class="rb" id="kb" data-k="b">B</button>
+  <button class="rb" id="ka" data-k="a">A</button>
+  <button id="ks" data-k="start">START</button>
+</div>
+<script src="js/core.js"></script>
+<script src="js/font.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
