@@ -243,7 +243,7 @@ function wrap(text,maxW){
 
 // ---------- lighting ----------
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+0.5)/16);
-const LVF=[[1.05,1.0,0.88],[0.84,0.76,0.74],[0.64,0.56,0.64],[0.46,0.41,0.55],[0.31,0.28,0.42],[0.05,0.04,0.07]];
+const LVF=[[1.05,1.0,0.88],[0.84,0.76,0.74],[0.64,0.56,0.64],[0.46,0.41,0.55],[0.27,0.24,0.38],[0.05,0.04,0.07]];
 const LUT=LVF.map(f=>f.map(m=>{const a=new Uint8ClampedArray(256);for(let i=0;i<256;i++)a[i]=Math.round(i*m+(m<0.3?4*(1-m):0));return a;}));
 function lightPass(lights,fade){
   const img=ctx.getImageData(0,0,W,H),d=img.data;
@@ -449,6 +449,7 @@ let flags,R0,rad,idleT,flickT=-1,doorF,doorT,doorOpening,endT=0,lastBump=0,pendi
 function resetRun(){
   flags={cup:false,creep:false,door4:false};
   R0=58+Math.min(12,save.runs*4);rad=R0;idleT=0;doorF=0;doorT=0;doorOpening=false;flickT=-1;
+  busy=0;pending=null;tb=null;fadeSlow=false;held.length=0;
   room=ROOMS.bed;pl={tx:6,ty:5,x:6*TS,y:5*TS,dir:'down',moving:false,mt:0,fx:0,fy:0,foot:0,turn:0,frame:0};
 }
 function startGame(){
@@ -600,8 +601,8 @@ function update(dt){
   }
   // creeping dark: only when standing still with nothing else happening
   if(free&&!pl.moving&&!held.length)idleT+=dt;else if(pl.moving)idleT=0;
-  if(idleT>3){rad=Math.max(18,rad-dt*6);}
-  else{rad=Math.min(R0,rad+dt*(pl.moving?45:20));}
+  if(free&&idleT>3){rad=Math.max(18,rad-dt*6);}
+  else if(free||pl.moving){rad=Math.min(R0,rad+dt*(pl.moving?45:20));}
   if(!flags.creep&&rad<R0-12&&free){flags.creep=true;say(NELL[2]);}
 }
 
@@ -723,17 +724,18 @@ function draw(){
   drawMute();
   if(tb)drawTextBox();
 }
-let last=performance.now();
+let last=performance.now(),frames=0;
 function frame(){
-  const now=performance.now(),dt=Math.min(0.05,(now-last)/1000);last=now;
-  update(dt);draw();
+  const now=performance.now();let dt=Math.min(0.1,(now-last)/1000);last=now;
+  while(dt>0){const d=Math.min(dt,0.034);update(d);dt-=d;}
+  draw();frames++;
 }
 function loop(){frame();requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 // fallback when requestAnimationFrame is throttled (some embedded/headless views)
-setInterval(()=>{if(performance.now()-last>120)frame();},50);
+setInterval(()=>{if(performance.now()-last>45)frame();},34);
 // test hook (read-only peek for automated checks)
-window.__lr={get state(){return state;},get room(){return Object.keys(ROOMS).find(k=>ROOMS[k]===room);},get pl(){return pl;},get rad(){return rad;},get flags(){return flags;},get doorF(){return doorF;},get tb(){return tb&&tb.pages.map(p=>p.join(' ')).join(' ');}};
+window.__lr={get frames(){return frames;},get state(){return state;},get room(){return Object.keys(ROOMS).find(k=>ROOMS[k]===room);},get pl(){return pl;},get rad(){return rad;},get flags(){return flags;},get doorF(){return doorF;},get tb(){return tb&&tb.pages.map(p=>p.join(' ')).join(' ');}};
 </script>
 </body>
 </html>
