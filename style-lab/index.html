@@ -30,8 +30,8 @@ const S=[
 {n:"9 · Noir (dither)",w:240,h:160,mono:["#000","#555","#aaa","#fff"],fx:"dither"},
 {n:"10 · Vaporwave + scanlines",w:240,h:160,o:1,scan:1,p:{sky:"#ff71ce",grass:"#05ffa1",grass2:"#01cdfe",path:"#fffb96",wall:"#fff",roof:"#b967ff",water:"#01cdfe",tree:"#b967ff",treeD:"#4a1a8a",flower:"#fffb96",skin:"#fff",coat:"#ff71ce",outline:"#2a0a4a",text:"#2a0a4a",box:"#fff"}}
 ];
-const c=document.getElementById("c"),g=c.getContext("2d");
-let si=0,off=document.createElement("canvas"),og=off.getContext("2d");
+const c=document.getElementById("c"),g=c.getContext("2d",{willReadFrequently:true});
+let si=0,off=document.createElement("canvas"),og=off.getContext("2d",{willReadFrequently:true});
 // ---- World (tile grid 20x14 of 16px; drawn at a virtual 320x224 then scaled) ----
 const TW=16,GW=20,GH=14,VW=GW*TW,VH=GH*TW;
 const map=[];for(let y=0;y<GH;y++){map.push(Array(GW).fill(0))}
@@ -124,12 +124,13 @@ function frame(){
 function post(s){
  if(!s.fx)return;
  const id=og.getImageData(0,0,s.w,s.h),d=id.data;
- const m=s.mono;
+ const m=s.mono;const mc=m.map(h=>[parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]);
  const bay=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
  for(let i=0,p=0;i<d.length;i+=4,p++){
   const x=p%s.w,y=(p/s.w)|0;
-  let l=(0.3*d[i]+0.59*d[i+1]+0.11*d[i+2])/255;
-  if(s.fx==="dither"){l=Math.min(1,Math.max(0,l+(bay[y&3][x&3]/16-0.5)*0.35));}
+  let bi=0,bd=1e9;for(let j=0;j<4;j++){const q=mc[j];const e=(d[i]-q[0])**2+(d[i+1]-q[1])**2+(d[i+2]-q[2])**2;if(e<bd){bd=e;bi=j}}
+  let l=(bi+0.5)/4;
+  if(s.fx==="dither"){l=Math.min(1,Math.max(0,l+(bay[y&3][x&3]/16-0.5)*0.45));}
   if(s.grain)l=Math.min(1,Math.max(0,l+(Math.random()-0.5)*0.12));
   const k=m[Math.min(3,Math.floor(l*4))];
   d[i]=parseInt(k.substr(1,2),16);d[i+1]=parseInt(k.substr(3,2),16);d[i+2]=parseInt(k.substr(5,2),16);
@@ -137,7 +138,7 @@ function post(s){
  og.putImageData(id,0,0);
 }
 // For mono styles we render the scene in mono-palette via pal(); the post re-quantises (adds dithering/grain).
-function setStyle(i){si=i;document.getElementById("name").textContent=S[i].n;[...document.querySelectorAll("#bar button")].forEach((b,j)=>b.classList.toggle("on",j===i));say("Style: "+S[i].n)}
+function setStyle(i){si=i;document.getElementById("name").textContent=S[i].n;[...document.querySelectorAll("#bar button")].forEach((b,j)=>b.classList.toggle("on",j===i));say(S[i].n.slice(4,30))}
 S.forEach((s,i)=>{const b=document.createElement("button");b.textContent=i+1===10?"10":(i+1);b.title=s.n;b.onclick=()=>setStyle(i);document.getElementById("bar").appendChild(b)});
 let last=performance.now();
 function loop(now){
@@ -149,5 +150,5 @@ function loop(now){
   if(!blocked(P.x+dx,P.y))P.x+=dx;if(!blocked(P.x,P.y+dy))P.y+=dy;
   P.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?1:3):(dy<0?3:0);if(Math.abs(dx)>Math.abs(dy))P.dir=dx<0?1:2;else P.dir=dy<0?3:0}
  frame();requestAnimationFrame(loop)}
-setStyle(0);say("Welcome. Press Q to switch art style.");requestAnimationFrame(loop);
+setStyle(0);say("Press Q: switch art style");requestAnimationFrame(loop);
 </script></body></html>
