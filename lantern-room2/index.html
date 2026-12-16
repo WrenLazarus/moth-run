@@ -475,7 +475,7 @@ function interact(){
   const [dx,dy]=DIRS[pl.dir],fx=pl.tx+dx,fy=pl.ty+dy,ch=at(fx,fy),key=fx+','+fy;
   if(ch==='Y'){
     // the cup: lantern flickers once, then Nell's line
-    flickT=0;SFX.flicker();busy=0.4;
+    flickT=0;SFX.flicker();busy=0.5;
     pending=()=>say(NELL[1],()=>{flags.cup=true;});
     return;
   }
@@ -568,7 +568,7 @@ function update(dt){
   }
   if(state==='ending'){endT+=dt;return;}
   if(state!=='play')return;
-  if(flickT>=0){flickT+=dt;if(flickT>0.5)flickT=-1;}
+  if(flickT>=0){flickT+=dt;if(flickT>0.6)flickT=-1;}
   if(busy>0&&busy<90){busy-=dt;if(busy<=0&&pending){const p=pending;pending=null;p();}}
   if(doorOpening){
     doorT+=dt;
@@ -714,9 +714,9 @@ function draw(){
   // lights
   const [lx,ly]=lanternPos();
   let r=rad;
-  if(flickT>=0)r*=flickT<0.14?0.3:flickT<0.24?0.7:1;
+  if(flickT>=0)r*=flickT<0.22?0.28:flickT<0.34?0.6:flickT<0.42?0.85:1;
   r+=((T*7|0)%9===0)?-2:0; // small stepped waver
-  r=Math.max(10,Math.round(r/2)*2);
+  r=Math.max(10,Math.round(r/2)*2);lastR=r;
   const lights=[mkLight(lx+2,ly+4,r,0)];
   for(let ty=0;ty<10;ty++)for(let tx=0;tx<15;tx++)if(room.map[ty][tx]==='V')lights.push(mkLight(tx*TS+8,ty*TS+2,40,2));
   if(room===ROOMS.hall&&doorF>0)lights.push(mkLight(7*TS+8,TS+6,14+doorF*9,1));
@@ -724,7 +724,7 @@ function draw(){
   drawMute();
   if(tb)drawTextBox();
 }
-let last=performance.now(),frames=0;
+let last=performance.now(),frames=0,lastR=0;
 function frame(){
   const now=performance.now();let dt=Math.min(0.1,(now-last)/1000);last=now;
   while(dt>0){const d=Math.min(dt,0.034);update(d);dt-=d;}
@@ -735,7 +735,7 @@ requestAnimationFrame(loop);
 // fallback when requestAnimationFrame is throttled (some embedded/headless views)
 setInterval(()=>{if(performance.now()-last>45)frame();},34);
 // test hook (read-only peek for automated checks)
-window.__lr={get frames(){return frames;},get state(){return state;},get room(){return Object.keys(ROOMS).find(k=>ROOMS[k]===room);},get pl(){return pl;},get rad(){return rad;},get flags(){return flags;},get doorF(){return doorF;},get tb(){return tb&&tb.pages.map(p=>p.join(' ')).join(' ');}};
+window.__lr={get lastR(){return lastR;},get frames(){return frames;},get state(){return state;},get room(){return Object.keys(ROOMS).find(k=>ROOMS[k]===room);},get pl(){return pl;},get rad(){return rad;},get flags(){return flags;},get doorF(){return doorF;},get tb(){return tb&&tb.pages.map(p=>p.join(' ')).join(' ');}};
 </script>
 </body>
 </html>
