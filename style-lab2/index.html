@@ -1,0 +1,234 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Style Lab 2 · 10 worlds</title>
+<style>
+html,body{margin:0;background:#1a1816;color:#eadfc8;font-family:Georgia,serif;height:100%}
+#wrap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px}
+canvas{image-rendering:pixelated;width:min(96vw,calc(68vh*1.5));aspect-ratio:3/2;background:#000;border:3px solid #3a342c}
+#bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:720px}
+button{font:600 13px system-ui,sans-serif;background:#2c2721;color:#eadfc8;border:1px solid #5a4f40;padding:6px 10px;border-radius:6px;cursor:pointer}
+button.on{background:#d9902f;color:#1a1816;border-color:#d9902f}
+#name{font:600 15px system-ui,sans-serif;color:#d9902f}
+small{font:12px system-ui,sans-serif;opacity:.7;text-align:center;max-width:620px}
+</style></head><body><div id="wrap">
+<div id="name"></div>
+<canvas id="c" width="240" height="160"></canvas>
+<div id="bar"></div>
+<small>WASD / arrows move · E talk / pick up · Q or Tab = next world, Shift+Q = previous · same map and same 240x160 pixel density, ten different designs</small>
+</div>
+<script>
+const c=document.getElementById("c"),g=c.getContext("2d");
+const T=16,GW=32,GH=24,VW=240,VH=160;
+// ---------- map ----------
+const map=[];for(let y=0;y<GH;y++)map.push(Array(GW).fill(0));
+// kinds: 0 ground,1 path,2 water,3 prop(tree-like),4 wall,5 roof,6 pickup,7 door
+const set=(x,y,v)=>{if(map[y]&&map[y][x]!==undefined)map[y][x]=v};
+for(let x=0;x<GW;x++){set(x,0,3);set(x,1,3);set(x,GH-1,3);set(x,GH-2,3)}
+for(let y=0;y<GH;y++){set(0,y,3);set(1,y,3);set(GW-1,y,3);set(GW-2,y,3)}
+for(let x=2;x<GW-2;x++)set(x,12,1);for(let y=4;y<GH-2;y++)set(16,y,1);
+function house(x,y,w){for(let i=0;i<w;i++){set(x+i,y,5);set(x+i,y+1,5);set(x+i,y+2,4);set(x+i,y+3,4)}set(x+(w>>1),y+3,7);set(x+(w>>1),y+4,1);}
+house(5,6,5);for(let y=10;y<12;y++)set(7,y,1);set(7,10,1);set(7,11,1);
+house(20,6,5);set(22,10,1);set(22,11,1);
+house(5,15,4);set(7,19,1);
+for(let y=15;y<21;y++)for(let x=21;x<29;x++)set(x,y,2);
+[[10,15],[12,17],[13,19],[3,10],[4,13],[28,10],[26,8],[11,8],[18,17],[17,20],[9,21],[28,13],[24,13],[14,5],[18,5]].forEach(([x,y])=>set(x,y,3));
+[[12,11],[13,13],[9,13],[15,9],[18,9],[19,13],[14,14],[6,12],[24,12],[27,12],[3,15],[10,18],[18,14],[22,13]].forEach(([x,y])=>{if(map[y][x]===0)set(x,y,6)});
+const solid=t=>t===2||t===3||t===4||t===5||t===7;
+// ---------- drawing helpers ----------
+let CX=0,CY=0,TH;
+const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x-CX),Math.round(y-CY),w,h)};
+const tm=()=>performance.now();
+const chk=(x,y)=>((x+y)&1);
+const sp=(x,y,n)=>((x*7+y*13+n*5)%11);
+// ---------- THEMES ----------
+const THEMES=[];
+function theme(n,t){t.n=n;THEMES.push(t)}
+// helper: generic person
+function person(x,y,o,step,dir){
+ const f=step?1:0;
+ r(x+4,y+14,8,2,o.shadow||"#0003");
+ r(x+4,y+10,8,5,o.body);r(x+3,y+10,2,2,o.body);r(x+11,y+10,2,2,o.body);
+ r(x+4,y+15,3,1+f,o.feet);r(x+9,y+15,3,2-f,o.feet);
+ r(x+4,y+2,8,9,o.outline||"#202020");r(x+5,y+4,6,6,o.skin);
+ if(o.hat)o.hat(x,y);
+ if(dir===0){r(x+6,y+6,1,2,"#202020");r(x+9,y+6,1,2,"#202020")}
+ if(dir===1)r(x+5,y+6,1,2,"#202020");if(dir===2)r(x+10,y+6,1,2,"#202020");
+ if(o.extra)o.extra(x,y,dir);
+}
+// 1 FireRed town
+theme("1 · Pallet-style Town",{ui:["#202020","#f8f8f8"],
+ ground:(x,y,X,Y)=>{r(X,Y,T,T,chk(x,y)?"#58b048":"#48a038");if(sp(x,y,1)<2){r(X+4,Y+5,2,2,"#68c058");r(X+10,Y+10,2,2,"#287828")}},
+ path:(x,y,X,Y)=>{r(X,Y,T,T,"#e8d098");if((x+y)%3==0)r(X+5,Y+6,3,2,"#c8b078")},
+ water:(x,y,X,Y)=>{r(X,Y,T,T,"#4890f8");const w=Math.floor(tm()/400+x+y)%2;r(X+3+w*4,Y+5,6,1,"#a8d0ff");r(X+8-w*3,Y+11,5,1,"#a8d0ff")},
+ prop:(x,y,X,Y)=>{r(X,Y,T,T,chk(x,y)?"#58b048":"#48a038");r(X+6,Y+11,4,5,"#703818");r(X+1,Y+1,14,12,"#202020");r(X+2,Y+2,12,10,"#287828");r(X+3,Y+3,5,3,"#58b048");r(X+8,Y+8,5,3,"#185018")},
+ pick:(x,y,X,Y)=>{r(X+7,Y+9,2,5,"#287828");r(X+5,Y+5,6,5,"#f87898");r(X+7,Y+7,2,2,"#f8e078")},
+ roof:(x,y,X,Y,i)=>{r(X,Y,T,T,"#d83830");for(let k=0;k<T;k+=4)r(X,Y+k,T,1,"#901818");if(i==1)r(X,Y+T-2,T,2,"#601010")},
+ wall:(x,y,X,Y,i)=>{r(X,Y,T,T,"#f8f0d8");r(X,Y+T-1,T,1,"#a09878");if(i==0&&x%2==0){r(X+3,Y+3,10,8,"#202020");r(X+4,Y+4,8,6,"#78c8f0");r(X+8,Y+4,1,6,"#202020")}},
+ door:(x,y,X,Y)=>{r(X,Y,T,T,"#f8f0d8");r(X+3,Y+1,10,15,"#202020");r(X+4,Y+2,8,14,"#a05020");r(X+10,Y+9,2,2,"#f8e078")},
+ me:{body:"#e04040",feet:"#202020",skin:"#f8c8a0",hat:(x,y)=>{r(x+4,y+1,8,4,"#e04040");r(x+4,y+4,9,1,"#f8f8f8")}},
+ npc:{body:"#4890f8",feet:"#202020",skin:"#f8c8a0",hat:(x,y)=>{r(x+4,y+2,8,3,"#78501c")}},
+ sky:"#58b048",say:["Gotta pick 'em all. The flowers, I mean.","Route 1 is that way. Probably.","Nice day for a walk."]});
+// 2 Desert
+theme("2 · Desert Outpost",{ui:["#3a2410","#fff0d0"],
+ ground:(x,y,X,Y)=>{r(X,Y,T,T,chk(x,y)?"#e8c070":"#e0b468");if(sp(x,y,1)<2){r(X+3,Y+10,5,1,"#c89848");r(X+10,Y+4,3,1,"#c89848")}if(sp(x,y,2)==0)r(X+6,Y+6,2,2,"#a07038")},
+ path:(x,y,X,Y)=>{r(X,Y,T,T,"#c89848");if((x*3+y)%4==0){r(X+4,Y+7,2,1,"#e8c070");r(X+10,Y+3,2,1,"#e8c070")}},
+ water:(x,y,X,Y)=>{r(X,Y,T,T,"#28a8a0");const w=Math.floor(tm()/500+x)%2;r(X+2+w*5,Y+6,6,1,"#a8f0e8");r(X+6-w*2,Y+12,6,1,"#1c7870")},
+ prop:(x,y,X,Y)=>{T_.ground(x,y,X,Y);r(X+5,Y+14,6,2,"#a07038");r(X+6,Y+3,4,12,"#2f7a38");r(X+7,Y+3,1,12,"#58b060");r(X+2,Y+6,3,2,"#2f7a38");r(X+2,Y+3,2,4,"#2f7a38");r(X+11,Y+8,3,2,"#2f7a38");r(X+12,Y+5,2,4,"#2f7a38");r(X+7,Y+1,2,2,"#f06090")},
+ pick:(x,y,X,Y)=>{r(X+4,Y+10,8,4,"#a07038");r(X+6,Y+8,4,3,"#c89848");r(X+7,Y+4,2,5,"#f06060");r(X+5,Y+6,6,2,"#f8a838")},
+ roof:(x,y,X,Y,i)=>{r(X,Y,T,T,i==0?"#7a4a28":"#d8a060");if(i==0){r(X,Y,T,4,"#9a6038");for(let k=1;k<T;k+=5)r(X+k,Y+4,2,3,"#4a2810")}else r(X,Y,T,2,"#7a4a28")},
+ wall:(x,y,X,Y,i)=>{r(X,Y,T,T,"#e0a868");r(X,Y+T-2,T,2,"#b88040");if(i==0&&x%2==0){r(X+4,Y+3,8,9,"#4a2810");r(X+5,Y+4,6,7,"#183858");r(X+7,Y+4,2,7,"#4a2810")}},
+ door:(x,y,X,Y)=>{r(X,Y,T,T,"#e0a868");r(X+3,Y+1,10,15,"#4a2810");r(X+4,Y+2,8,14,"#2878a8");r(X+9,Y+9,2,2,"#f8e078")},
+ me:{body:"#c8503c",feet:"#4a2810",skin:"#f0b080",hat:(x,y)=>{r(x+1,y+3,14,2,"#5a3418");r(x+4,y,8,4,"#7a4a28");r(x+4,y+2,8,1,"#c8503c")}},
+ npc:{body:"#e8e0c0",feet:"#4a2810",skin:"#a06838",hat:(x,y)=>{r(x+3,y+1,10,4,"#e8e0c0");r(x+3,y+4,10,1,"#28a8a0")}},
+ say:["Water here is worth more than gold.","Cactus flowers bloom once a year.","Watch for scorpions."]});
+// 3 Snow
+theme("3 · Snow Village",{ui:["#203858","#f0f8ff"],
+ ground:(x,y,X,Y)=>{r(X,Y,T,T,chk(x,y)?"#f0f6ff":"#e4eefc");if(sp(x,y,1)<2){r(X+3,Y+4,2,1,"#a8c0e8");r(X+10,Y+11,3,1,"#a8c0e8")}},
+ path:(x,y,X,Y)=>{r(X,Y,T,T,"#b8a888");r(X,Y,T,1,"#d8ccb0");r(X,Y+T-1,T,1,"#988868")},
+ water:(x,y,X,Y)=>{r(X,Y,T,T,"#90d0f0");r(X+2,Y+3,5,1,"#fff");r(X+9,Y+9,4,1,"#fff");r(X+5,Y+13,6,1,"#60a8d8");if((x+y)%3==0){r(X+11,Y+2,1,4,"#fff")}},
+ prop:(x,y,X,Y)=>{T_.ground(x,y,X,Y);r(X+7,Y+12,2,4,"#684020");r(X+5,Y+9,6,4,"#20603c");r(X+3,Y+6,10,4,"#20603c");r(X+4,Y+3,8,4,"#2c7c48");r(X+6,Y,4,4,"#2c7c48");r(X+5,Y+3,6,1,"#fff");r(X+3,Y+6,4,1,"#fff");r(X+9,Y+9,4,1,"#fff");r(X+6,Y,3,1,"#fff")},
+ pick:(x,y,X,Y)=>{const b=Math.floor(tm()/300+x)%2;r(X+6,Y+5,4,9,"#80c8f8");r(X+5,Y+7,6,5,"#a8e0ff");r(X+7,Y+4,2,3,"#d8f4ff");r(X+7,Y+6+b,1,3,"#fff")},
+ roof:(x,y,X,Y,i)=>{r(X,Y,T,T,"#e8f0ff");r(X,Y+(i?10:6),T,6,"#fff");for(let k=0;k<T;k+=4)r(X+k,Y+(i?12:8),2,4,"#b0c8f0");if(i==1)r(X,Y+T-3,T,3,"#6890c8")},
+ wall:(x,y,X,Y,i)=>{r(X,Y,T,T,"#c8dcf4");for(let k=0;k<T;k+=5)r(X,Y+k,T,1,"#8ca8d0");r(X+((y*5)%8),Y,1,T,"#8ca8d0");if(i==0&&x%2==0){r(X+3,Y+3,10,8,"#6890c8");r(X+4,Y+4,8,6,"#ffd860");r(X+8,Y+4,1,6,"#6890c8")}},
+ door:(x,y,X,Y)=>{r(X,Y,T,T,"#c8dcf4");r(X+3,Y+1,10,15,"#6890c8");r(X+4,Y+2,8,14,"#a05838");r(X+10,Y+9,2,2,"#ffd860")},
+ me:{body:"#e8584c",feet:"#304868",skin:"#f8c8a0",hat:(x,y)=>{r(x+4,y+1,8,4,"#3860c8");r(x+3,y+4,10,1,"#fff");r(x+7,y-1,2,2,"#fff")},extra:(x,y)=>{r(x+4,y+9,8,2,"#3860c8")}},
+ npc:{body:"#304868",feet:"#304868",skin:"#f0d0b0",hat:(x,y)=>{r(x+4,y+1,8,4,"#e8e8e8");r(x+3,y+4,2,4,"#e8e8e8");r(x+11,y+4,2,4,"#e8e8e8")}},
+ say:["Brr. Ice crystals sing when you pick them.","The lake froze overnight.","Hot cocoa is the real treasure."]});
+// 4 Autumn
+theme("4 · Autumn Hollow",{ui:["#3a1c10","#fff0d8"],
+ ground:(x,y,X,Y)=>{r(X,Y,T,T,chk(x,y)?"#9a7838":"#8c6c30");if(sp(x,y,1)<3){r(X+3,Y+4,3,2,"#d86820");r(X+10,Y+10,3,2,"#b83818");r(X+8,Y+2,2,2,"#e8a020")}},
+ path:(x,y,X,Y)=>{r(X,Y,T,T,"#5c4020");if((x+y)%2==0)r(X+4,Y+6,3,2,"#7c5830")},
+ water:(x,y,X,Y)=>{r(X,Y,T,T,"#487890");const w=Math.floor(tm()/450+y)%2;r(X+3+w*5,Y+4,5,1,"#98c0d0");r(X+(w?9:3),Y+11,3,2,"#e8a020")},
+ prop:(x,y,X,Y)=>{T_.ground(x,y,X,Y);r(X+6,Y+9,4,7,"#503018");r(X+1,Y+0,14,5,"#c83c18");r(X+0,Y+4,16,5,"#e8681c");r(X+2,Y+8,12,3,"#e8a020");r(X+4,Y+1,3,2,"#f0c040");r(X+10,Y+5,3,2,"#901808")},
+ pick:(x,y,X,Y)=>{r(X+6,Y+9,4,5,"#f0e0c0");r(X+3,Y+5,10,5,"#c83c18");r(X+5,Y+4,6,2,"#e8681c");r(X+4,Y+6,2,1,"#f8e0c0")},
+ roof:(x,y,X,Y,i)=>{r(X,Y,T,T,"#c8a040");for(let k=0;k<T;k+=3)r(X+((k*5+y)%7),Y+k,5,1,"#e8c860");r(X,Y+T-2,T,2,"#7c5c20");if(i==1)r(X,Y+T-2,T,2,"#503810")},
+ wall:(x,y,X,Y,i)=>{r(X,Y,T,T,"#7c4c28");r(X,Y+5,T,1,"#4c2c14");r(X,Y+11,T,1,"#4c2c14");if(i==0&&x%2==0){r(X+3,Y+3,10,9,"#2c1808");r(X+4,Y+4,8,7,"#f8c850");r(X+8,Y+4,1,7,"#2c1808");r(X+4,Y+7,8,1,"#2c1808")}},
+ door:(x,y,X,Y)=>{r(X,Y,T,T,"#7c4c28");r(X+3,Y+1,10,15,"#2c1808");r(X+4,Y+2,8,14,"#a86838");r(X+10,Y+9,2,2,"#f8c850")},
+ me:{body:"#488050",feet:"#3a2010",skin:"#f0c098",hat:(x,y)=>{r(x+3,y+1,10,5,"#488050");r(x+3,y+5,2,5,"#488050");r(x+11,y+5,2,5,"#488050")}},
+ npc:{body:"#c83c18",feet:"#3a2010",skin:"#e8b890",hat:(x,y)=>{r(x+4,y+1,8,3,"#503018")},extra:(x,y)=>{r(x+2,y+9,3,5,"#e8a020")}},
+ say:["Acorns everywhere. Squirrels are rich.","Leaves crunch best at sunset.","Those mushrooms? Nobody knows."]});
+// 5 Candy
+theme("5 · Candy Commons",{ui:["#6a1c58","#fff4fb"],
+ ground:(x,y,X,Y)=>{r(X,Y,T,T,chk(x,y)?"#ffb8d8":"#ffa8cc");if(sp(x,y,1)<2){r(X+3,Y+4,2,2,"#fff");r(X+11,Y+10,2,2,"#a8f0e8")}if(sp(x,y,3)==0)r(X+8,Y+8,2,1,"#ffe860")},
+ path:(x,y,X,Y)=>{r(X,Y,T,T,"#ffe8a8");r(X,Y,T,1,"#fff4d0");r(X,Y+T-1,T,1,"#e8c070");if(x%2)r(X+6,Y+6,4,4,"#ffd070")},
+ water:(x,y,X,Y)=>{r(X,Y,T,T,"#704028");const w=Math.floor(tm()/500+x+y)%2;r(X+2+w*4,Y+5,7,2,"#a06840");r(X+6-w*3,Y+11,6,1,"#a06840")},
+ prop:(x,y,X,Y)=>{T_.ground(x,y,X,Y);r(X+7,Y+8,2,8,"#fff");r(X+2,Y,12,10,"#e83c78");r(X+3,Y+1,10,8,"#ff80b0");r(X+5,Y+2,6,1,"#fff");r(X+4,Y+4,8,1,"#fff");r(X+5,Y+6,6,1,"#fff");r(X+6,Y,4,1,"#fff")},
+ pick:(x,y,X,Y)=>{r(X+3,Y+6,10,6,"#50c8e8");r(X+1,Y+7,3,4,"#fff");r(X+12,Y+7,3,4,"#fff");r(X+5,Y+6,2,6,"#fff");r(X+9,Y+6,2,6,"#fff")},
+ roof:(x,y,X,Y,i)=>{r(X,Y,T,T,"#fff4f8");for(let k=0;k<T;k+=4){r(X+k,Y,2,T-4,"#ff6ca8")}r(X,Y+T-4,T,4,"#fff4f8");for(let k=0;k<T;k+=4)r(X+k,Y+T-4,3,4+(k%8?2:0),"#fff4f8");if(i==1){for(let k=1;k<T;k+=4)r(X+k,Y+T-3,2,3,"#ffd0e8")}},
+ wall:(x,y,X,Y,i)=>{r(X,Y,T,T,"#b0703c");r(X,Y+7,T,1,"#8c5028");if(i==0&&x%2==0){r(X+3,Y+3,10,8,"#fff");r(X+4,Y+4,8,6,"#a8f0e8");r(X+8,Y+4,1,6,"#fff")}r(X+5,Y+13,2,2,"#fff");r(X+11,Y+2,2,2,"#ff6ca8")},
+ door:(x,y,X,Y)=>{r(X,Y,T,T,"#b0703c");r(X+3,Y+1,10,15,"#fff");r(X+4,Y+2,8,14,"#ff6ca8");r(X+10,Y+9,2,2,"#ffe860")},
+ me:{body:"#50c8e8",feet:"#8c3868",skin:"#ffd8c0",hat:(x,y)=>{r(x+4,y+1,8,4,"#ffe860");r(x+7,y-1,2,2,"#e83c78")}},
+ npc:{body:"#e83c78",feet:"#8c3868",skin:"#ffd8c0",hat:(x,y)=>{r(x+3,y+1,10,2,"#fff");r(x+5,y-1,6,3,"#fff")}},
+ say:["Everything here is edible. Mostly.","The chocolate river is NOT for swimming.","Lollipop trees regrow every night."]});
+// 6 Crystal cave
+theme("6 · Crystal Cavern",{ui:["#10082c","#e8dcff"],
+ ground:(x,y,X,Y)=>{r(X,Y,T,T,chk(x,y)?"#383058":"#302850");if(sp(x,y,1)<3){r(X+4,Y+5,3,2,"#504878");r(X+10,Y+11,2,2,"#241c40")}},
+ path:(x,y,X,Y)=>{r(X,Y,T,T,"#68607c");if((x+y)%2==0)r(X+3,Y+4,4,3,"#847c9c");r(X+9,Y+10,4,3,"#524a68")},
+ water:(x,y,X,Y)=>{const w=Math.floor(tm()/300+x*2+y)%3;r(X,Y,T,T,"#e04818");r(X+2,Y+3+w,6,2,"#f8a028");r(X+8,Y+10-w,6,2,"#f8d848");r(X,Y,T,1,"#901808")},
+ prop:(x,y,X,Y)=>{T_.ground(x,y,X,Y);const p=Math.floor(tm()/400+x)%2;r(X+5,Y+14,8,2,"#1c1430");r(X+6,Y+3,4,12,"#a860f0");r(X+7,Y+3,2,12,"#d8a8ff");r(X+7,Y+1,2,3,"#d8a8ff");r(X+2,Y+8,4,7,"#6040b8");r(X+3,Y+8,1,7,"#a880f0");r(X+11,Y+6,3,9,"#7850d0");r(X+7+p,Y+5,1,2,"#fff")},
+ pick:(x,y,X,Y)=>{const p=Math.floor(tm()/250+x+y)%2;r(X+5,Y+6,6,7,"#48e8a8");r(X+6,Y+4,4,3,"#88ffd0");r(X+6,Y+7,2,4,"#c8fff0");r(X+11,Y+3+p,1,1,"#fff");r(X+3,Y+5,1,1,"#fff")},
+ roof:(x,y,X,Y,i)=>{r(X,Y,T,T,"#605078");for(let k=0;k<T;k+=5)r(X+((k+y*3)%6),Y+k,6,2,"#7c6c98");r(X,Y+T-2,T,2,"#382c50")},
+ wall:(x,y,X,Y,i)=>{r(X,Y,T,T,"#484060");r(X+4,Y+3,1,3,"#605880");r(X+11,Y+9,1,3,"#605880");r(X,Y+T-1,T,1,"#241c3c");if(i==0&&x%2==0){r(X+4,Y+3,8,8,"#241c3c");r(X+5,Y+4,6,6,"#f8d070");r(X+7,Y+4,2,6,"#f8a030")}},
+ door:(x,y,X,Y)=>{r(X,Y,T,T,"#484060");r(X+3,Y+1,10,15,"#241c3c");r(X+4,Y+3,8,13,"#101028");r(X+5,Y+6,6,2,"#f8d070")},
+ me:{body:"#f0b030",feet:"#38304c",skin:"#e8b898",hat:(x,y)=>{r(x+3,y+1,10,4,"#f8d838");r(x+7,y+2,2,2,"#fff8c0")},extra:(x,y)=>{r(x-1,y+7+Math.floor(tm()/300)%2,0,0,"#000")}},
+ npc:{body:"#7c58c8",feet:"#38304c",skin:"#c8a8d8",hat:(x,y)=>{r(x+4,y+1,8,3,"#a888f0")}},
+ say:["The gems hum if you stand still.","Don't touch the lava. Ever.","I mine, therefore I am."]});
+// 7 Haunted
+theme("7 · Hollow Eve",{ui:["#100820","#e8d0ff"],
+ ground:(x,y,X,Y)=>{r(X,Y,T,T,chk(x,y)?"#2c2c48":"#26263e");if(sp(x,y,1)<2){r(X+4,Y+4,1,4,"#44446c");r(X+7,Y+4,1,3,"#44446c");r(X+10,Y+9,1,4,"#44446c")}},
+ path:(x,y,X,Y)=>{r(X,Y,T,T,"#4c4258");if((x+y)%2==0)r(X+3,Y+4,4,3,"#645a74");r(X+9,Y+10,4,2,"#3c3248")},
+ water:(x,y,X,Y)=>{r(X,Y,T,T,"#183c3c");const w=Math.floor(tm()/600+x+y)%2;r(X+3+w*4,Y+4,6,1,"#48a898");r(X+4,Y+11,8,1,"#2c6c64");if(sp(x,y,5)==0)r(X+8,Y+7,2,2,"#78f0d8")},
+ prop:(x,y,X,Y)=>{T_.ground(x,y,X,Y);r(X+6,Y+6,4,10,"#14101c");r(X+7,Y+6,1,10,"#2c2438");r(X+2,Y+3,4,2,"#14101c");r(X+2,Y+1,2,3,"#14101c");r(X+10,Y+5,5,2,"#14101c");r(X+13,Y+2,2,4,"#14101c");r(X+6,Y+2,3,5,"#14101c");const gl=Math.floor(tm()/500+x)%2;r(X+8,Y+3,2,1,gl?"#f8e048":"#14101c")},
+ pick:(x,y,X,Y)=>{r(X+7,Y+3,2,3,"#385828");r(X+3,Y+5,10,9,"#e87818");r(X+2,Y+7,12,5,"#e87818");r(X+5,Y+6,1,8,"#b85808");r(X+10,Y+6,1,8,"#b85808");r(X+5,Y+8,2,2,"#2c1808");r(X+9,Y+8,2,2,"#2c1808");r(X+6,Y+11,4,1,"#2c1808")},
+ roof:(x,y,X,Y,i)=>{r(X,Y,T,T,"#38244c");for(let k=0;k<T;k+=4)r(X+((k+x*3)%5),Y+k,8,2,"#54386c");r(X,Y+T-3,T,3,"#1c1030");if(i==0&&sp(x,y,2)<3)r(X+6,Y+2,3,5,"#1c1030")},
+ wall:(x,y,X,Y,i)=>{r(X,Y,T,T,"#584868");for(let k=0;k<T;k+=4)r(X+k,Y,1,T,"#3c3048");r(X,Y+T-1,T,1,"#1c1030");if(i==0&&x%2==0){r(X+3,Y+3,10,8,"#1c1030");const f=Math.floor(tm()/700+x)%4;r(X+4,Y+4,8,6,f==0?"#e8a818":"#f8e048");r(X+8,Y+4,1,6,"#1c1030")}},
+ door:(x,y,X,Y)=>{r(X,Y,T,T,"#584868");r(X+3,Y+1,10,15,"#1c1030");r(X+4,Y+2,8,14,"#3c2828");r(X+10,Y+9,2,2,"#88f0d0")},
+ me:{body:"#5c3898",feet:"#1c1030",skin:"#f0d0b8",hat:(x,y)=>{r(x+1,y+3,14,2,"#2c1850");r(x+4,y-1,8,5,"#2c1850");r(x+6,y-3,4,3,"#2c1850");r(x+4,y+3,8,1,"#e8a818")}},
+ npc:{body:"#e8e8f8",feet:"#e8e8f8",skin:"#e8e8f8",outline:"#a8a8d0",shadow:"#0000",hat:(x,y)=>{},extra:(x,y)=>{r(x+5,y+6,2,2,"#202040");r(x+9,y+6,2,2,"#202040");r(x+7,y+9,2,2,"#202040")}},
+ say:["Boo. (Just kidding, I'm friendly.)","The pumpkins glow on their own.","Witches have good taste in hats."]});
+// 8 Cyber
+theme("8 · Neon District",{ui:["#050018","#e0fcff"],
+ ground:(x,y,X,Y)=>{r(X,Y,T,T,"#0c0820");r(X,Y,T,1,"#1c1450");r(X,Y,1,T,"#1c1450");if(sp(x,y,2)==0)r(X+6,Y+6,4,1,"#ff2ca0")},
+ path:(x,y,X,Y)=>{r(X,Y,T,T,"#181030");r(X,Y+7,T,2,"#28206c");const p=Math.floor(tm()/200+x)%4;r(X+p*4,Y+7,4,2,"#00f0ff")},
+ water:(x,y,X,Y)=>{r(X,Y,T,T,"#05283c");const w=Math.floor(tm()/200+x)%4;r(X,Y+4+w*3,T,1,"#00f0ff");r(X,Y+14-w*3,T,1,"#ff2ca0")},
+ prop:(x,y,X,Y)=>{T_.ground(x,y,X,Y);r(X+6,Y+2,4,14,"#28206c");r(X+7,Y+2,2,14,"#483cb0");const f=Math.floor(tm()/250+x*2)%3;r(X+4,Y+1,8,3,f?"#00f0ff":"#ff2ca0");r(X+5,Y+6,6,1,"#ff2ca0");r(X+5,Y+10,6,1,"#00f0ff")},
+ pick:(x,y,X,Y)=>{const f=Math.floor(tm()/200+x+y)%2;r(X+4,Y+5,8,7,"#0c0820");r(X+5,Y+6,6,5,f?"#00ff90":"#00c070");r(X+7,Y+4,2,2,"#00ff90");r(X+7,Y+12,2,2,"#00ff90");r(X+3,Y+7,2,1,"#00ff90");r(X+11,Y+9,2,1,"#00ff90")},
+ roof:(x,y,X,Y,i)=>{r(X,Y,T,T,"#1c1448");r(X,Y,T,2,"#483cb0");if(i==0){const f=Math.floor(tm()/500+x)%3;r(X+2,Y+6,12,4,f==0?"#ff2ca0":"#00f0ff");r(X+4,Y+7,8,2,"#0c0820")}else{r(X,Y+T-2,T,2,"#ff2ca0")}},
+ wall:(x,y,X,Y,i)=>{r(X,Y,T,T,"#281c60");r(X,Y,1,T,"#483cb0");if(i==0&&x%2==0){for(let k=0;k<3;k++)for(let j=0;j<2;j++)r(X+2+k*4,Y+3+j*5,3,3,sp(x+k,y+j,9)<6?"#00f0ff":"#ffe040")}if(i==1)r(X,Y+T-2,T,2,"#00f0ff")},
+ door:(x,y,X,Y)=>{r(X,Y,T,T,"#281c60");r(X+3,Y+1,10,15,"#00f0ff");r(X+4,Y+2,8,14,"#050018");r(X+7,Y+2,2,14,"#00f0ff")},
+ me:{body:"#ff2ca0",feet:"#050018",skin:"#f0c8a8",hat:(x,y)=>{r(x+4,y+2,8,3,"#050018");r(x+4,y+3,8,2,"#00f0ff");r(x+11,y+3,1,5,"#ff2ca0")}},
+ npc:{body:"#00f0ff",feet:"#050018",skin:"#c0e0e8",hat:(x,y)=>{r(x+4,y+1,8,4,"#7c40f0");r(x+5,y,2,2,"#7c40f0");r(x+9,y,2,2,"#7c40f0")}},
+ say:["Credits? Nah. Chips are the real currency.","Rain's synthetic. So is the coffee.","Neon makes everyone look cooler."]});
+// 9 Tropical
+theme("9 · Palm Cove",{ui:["#0a3c48","#fffbe8"],
+ ground:(x,y,X,Y)=>{r(X,Y,T,T,chk(x,y)?"#f8e4a0":"#f0d890");if(sp(x,y,1)<2){r(X+3,Y+5,2,1,"#d8b868");r(X+10,Y+11,3,1,"#d8b868")}if(sp(x,y,4)==0)r(X+8,Y+3,3,3,"#58c860")},
+ path:(x,y,X,Y)=>{r(X,Y,T,T,"#b88848");r(X,Y+2,T,2,"#cc9c5c");r(X,Y+9,T,2,"#cc9c5c");r(X,Y+T-1,T,1,"#946830")},
+ water:(x,y,X,Y)=>{r(X,Y,T,T,"#20c0d8");const w=Math.floor(tm()/350+x+y)%3;r(X+1+w*3,Y+4,6,1,"#e0fcff");r(X+7-w*2,Y+10,7,1,"#e0fcff");r(X,Y+T-3,T,3,"#1098b8")},
+ prop:(x,y,X,Y)=>{T_.ground(x,y,X,Y);r(X+7,Y+6,2,10,"#8c5c28");r(X+6,Y+9,1,2,"#6c4018");r(X+8,Y+11,1,2,"#6c4018");r(X+1,Y+3,6,2,"#28a048");r(X+9,Y+3,6,2,"#28a048");r(X+3,Y,10,3,"#38b858");r(X+0,Y+5,4,2,"#1c8038");r(X+12,Y+5,4,2,"#1c8038");r(X+7,Y+5,2,2,"#8c5c28")},
+ pick:(x,y,X,Y)=>{r(X+7,Y+10,2,4,"#28a048");r(X+4,Y+4,8,7,"#ff5098");r(X+6,Y+3,4,2,"#ff80b8");r(X+7,Y+6,2,3,"#ffe040");r(X+3,Y+6,2,2,"#d82070");r(X+11,Y+6,2,2,"#d82070")},
+ roof:(x,y,X,Y,i)=>{r(X,Y,T,T,"#4cb858");for(let k=0;k<T;k+=3){r(X+(k%2),Y+k,T-2,2,k%6?"#38a048":"#68d070")}if(i==1)r(X,Y+T-2,T,2,"#1c6c30")},
+ wall:(x,y,X,Y,i)=>{r(X,Y,T,T,"#d8b060");for(let k=1;k<T;k+=4)r(X+k,Y,1,T,"#a88038");r(X,Y+T-1,T,1,"#806020");if(i==0&&x%2==0){r(X+3,Y+3,10,8,"#a88038");r(X+4,Y+4,8,6,"#20c0d8");r(X+8,Y+4,1,6,"#a88038")}},
+ door:(x,y,X,Y)=>{r(X,Y,T,T,"#d8b060");r(X+3,Y+1,10,15,"#806020");r(X+4,Y+2,8,14,"#e07838");r(X+10,Y+9,2,2,"#ffe040")},
+ me:{body:"#ff5098",feet:"#c88830",skin:"#e8a870",hat:(x,y)=>{r(x+1,y+3,14,2,"#e8c850");r(x+4,y,8,4,"#f0d868");r(x+4,y+2,8,1,"#e04848")}},
+ npc:{body:"#20c0d8",feet:"#c88830",skin:"#b87848",hat:(x,y)=>{r(x+4,y+1,8,3,"#202020")},extra:(x,y)=>{r(x+9,y+9,4,3,"#ffe040")}},
+ say:["Coconut? It's not mine, take it.","Tide's coming in at noon.","This is the life."]});
+// 10 Underwater
+theme("10 · Sunken Reef",{ui:["#04203c","#e0f8ff"],
+ ground:(x,y,X,Y)=>{r(X,Y,T,T,chk(x,y)?"#2c7cb0":"#2874a8");if(sp(x,y,1)<2){r(X+4,Y+5,3,1,"#4c9cd0");r(X+10,Y+11,4,1,"#1c5c88")}},
+ path:(x,y,X,Y)=>{r(X,Y,T,T,"#d8c898");if((x+y)%2==0){r(X+3,Y+4,3,2,"#f0e4c0")}r(X+9,Y+10,4,2,"#b8a878")},
+ water:(x,y,X,Y)=>{r(X,Y,T,T,"#0c2c64");const w=Math.floor(tm()/500+x+y)%2;r(X+3+w*4,Y+5,6,1,"#1c4c94");r(X+2,Y+12,5,1,"#143c7c")},
+ prop:(x,y,X,Y)=>{T_.ground(x,y,X,Y);const w=Math.floor(tm()/500+x)%2;r(X+6,Y+9,4,7,"#d83c68");r(X+3+w,Y+4,3,6,"#f06088");r(X+9-w,Y+3,3,7,"#f06088");r(X+6,Y+1,3,5,"#ff90a8");r(X+2+w,Y+3,2,2,"#ff90a8");r(X+11-w,Y+2,2,2,"#ff90a8")},
+ pick:(x,y,X,Y)=>{r(X+3,Y+8,10,6,"#f0e0d8");r(X+3,Y+6,10,3,"#f8f0e8");r(X+4,Y+9,2,4,"#d8c8c0");r(X+7,Y+9,2,4,"#d8c8c0");r(X+6,Y+3,4,4,"#ffffff");r(X+7,Y+4,1,1,"#c8e8ff")},
+ roof:(x,y,X,Y,i)=>{r(X,Y,T,T,"#f08868");for(let k=0;k<T;k+=4){r(X+k,Y,4,T,k%8?"#f8a888":"#e06848");r(X+k+1,Y+3,2,T-5,"#ffd0b8")}if(i==1)r(X,Y+T-2,T,2,"#a84028")},
+ wall:(x,y,X,Y,i)=>{r(X,Y,T,T,"#f8e0d0");r(X,Y+T-1,T,1,"#c8a898");r(X+3,Y+5,2,1,"#d8b8a8");r(X+10,Y+10,2,1,"#d8b8a8");if(i==0&&x%2==0){r(X+3,Y+3,10,9,"#c8a898");r(X+4,Y+4,8,7,"#8cd8f0");r(X+6,Y+6,2,2,"#e0f8ff")}},
+ door:(x,y,X,Y)=>{r(X,Y,T,T,"#f8e0d0");r(X+3,Y+1,10,15,"#c8a898");r(X+4,Y+2,8,14,"#2c9c90");r(X+10,Y+9,2,2,"#ffe040")},
+ me:{body:"#ffb038",feet:"#204c70",skin:"#f0c8a0",hat:(x,y)=>{r(x+2,y,12,10,"#c8f0ff55");r(x+2,y,12,1,"#e8faff");r(x+2,y+9,12,1,"#e8faff");r(x+2,y,1,10,"#e8faff");r(x+13,y,1,10,"#e8faff")}},
+ npc:{body:"#f06088",feet:"#204c70",skin:"#f8c8d8",hat:(x,y)=>{r(x+4,y+1,8,3,"#ffd848");r(x+5,y,2,2,"#ffd848");r(x+9,y,2,2,"#ffd848")}},
+ say:["Sorry, I was holding my breath.","Coral grows an inch a year. Be patient.","Don't poke the clams."],bubbles:1});
+const T_=new Proxy({},{get:(_,k)=>(...a)=>TH[k](...a)});
+// ---------- game ----------
+let si=0;TH=THEMES[0];
+const P={x:16*T,y:13*T,dir:0,step:0},N={x:18*T,y:11*T};
+let toast="",toastT=0,picked=0;const keys={};
+function say(t){toast=t;toastT=220}
+function setStyle(i){si=(i+10)%10;TH=THEMES[si];document.getElementById("name").textContent=TH.n;[...document.querySelectorAll("#bar button")].forEach((b,j)=>b.classList.toggle("on",j===si));say(TH.n.slice(4))}
+THEMES.forEach((t,i)=>{const b=document.createElement("button");b.textContent=i+1;b.title=t.n;b.onclick=()=>setStyle(i);document.getElementById("bar").appendChild(b)});
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();keys[k]=1;if(["arrowup","arrowdown","arrowleft","arrowright"," ","tab"].includes(k))e.preventDefault();
+ if(k==="q"||k==="tab")setStyle(si+(e.shiftKey?-1:1));if(k==="e"||k==="enter")act()});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=0);
+const V=[[0,1],[-1,0],[1,0],[0,-1]];
+function act(){const v=V[P.dir];
+ const fx=P.x+8+v[0]*12,fy=P.y+10+v[1]*12;
+ if(Math.hypot(N.x+8-fx,N.y+8-fy)<14){say(TH.say[Math.floor(Math.random()*3)]);return}
+ const tx=Math.floor(fx/T),ty=Math.floor(fy/T),t=map[ty]?.[tx];
+ if(t===6){map[ty][tx]=0;picked++;say("Picked up! ("+picked+")")}
+ else if(t===7)say("Closed for the day.");else if(t===2)say("Can't cross that.");}
+function blocked(x,y){for(const[ox,oy]of[[4,10],[11,10],[4,15],[11,15]]){const t=map[Math.floor((y+oy)/T)]?.[Math.floor((x+ox)/T)];if(t===undefined||solid(t))return 1}return 0}
+function draw(){
+ CX=Math.max(0,Math.min(GW*T-VW,Math.round(P.x+8-VW/2)));CY=Math.max(0,Math.min(GH*T-VH,Math.round(P.y+8-VH/2)));
+ const x0=Math.floor(CX/T),y0=Math.floor(CY/T);
+ // pass 1: ground everywhere
+ for(let y=y0;y<=y0+10&&y<GH;y++)for(let x=x0;x<=x0+15&&x<GW;x++){const t=map[y][x],X=x*T,Y=y*T;
+  if(t===2)TH.water(x,y,X,Y);else if(t===1)TH.path(x,y,X,Y);else TH.ground(x,y,X,Y);
+  if(t===6)TH.pick(x,y,X,Y);
+  if(t===5){TH.roof(x,y,X,Y,map[y+1]?.[x]===4?1:0)}
+  if(t===4){TH.wall(x,y,X,Y,map[y-1]?.[x]===5?0:1)}
+  if(t===7)TH.door(x,y,X,Y)}
+ // props sorted with people by y
+ const items=[];
+ for(let y=y0;y<=y0+10&&y<GH;y++)for(let x=x0;x<=x0+15&&x<GW;x++)if(map[y][x]===3)items.push({y:y*T+10,f:()=>TH.prop(x,y,x*T,y*T)});
+ items.push({y:P.y+14,f:()=>person(Math.round(P.x),Math.round(P.y),TH.me,P.step&&Math.floor(tm()/140)%2,P.dir)});
+ items.push({y:N.y+14,f:()=>person(N.x,N.y,TH.npc,0,0)});
+ items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
+ if(TH.bubbles){for(let i=0;i<9;i++){const t=tm()/1000+i*1.7;const bx=(i*61+Math.sin(t*2+i)*4)%VW,by=VH-((t*14+i*23)%VH);g.fillStyle="#d8f4ff";g.fillRect(Math.round(bx),Math.round(by),2,2);g.fillStyle="#fff";g.fillRect(Math.round(bx),Math.round(by),1,1)}}
+ if(TH.sky==="x"){}
+ if(toastT>0){toastT--;const[o,bg]=TH.ui;g.fillStyle=o;g.fillRect(6,VH-34,VW-12,28);g.fillStyle=bg;g.fillRect(8,VH-32,VW-16,24);g.fillStyle=o;g.font="bold 10px monospace";g.textBaseline="top";g.fillText(toast.slice(0,36),14,VH-24)}
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(40,now-last);last=now;const s=0.075*dt;
+ let dx=0,dy=0;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;if(keys.w||keys.arrowup)dy--;if(keys.s||keys.arrowdown)dy++;
+ P.step=dx||dy;
+ if(dx||dy){const n=Math.hypot(dx,dy);dx=dx/n*s;dy=dy/n*s;if(!blocked(P.x+dx,P.y))P.x+=dx;if(!blocked(P.x,P.y+dy))P.y+=dy;
+  if(Math.abs(dx)>Math.abs(dy))P.dir=dx<0?1:2;else P.dir=dy<0?3:0}
+ g.imageSmoothingEnabled=false;draw();requestAnimationFrame(loop)}
+setStyle(0);requestAnimationFrame(loop);
+</script></body></html>
