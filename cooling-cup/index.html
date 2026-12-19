@@ -8,7 +8,7 @@ p{max-width:420px;margin:8px;opacity:.85}
 </style>
 <h1>Cooling Cup</h1>
 <canvas id=c width=420 height=300></canvas>
-<p id=t>Hold still in the patch of light. Move the sun-patch with your mouse or finger. Don't rush it.</p>
+<p id=t>The pale dot is your cup. Slide it into the patch of sunlight and follow the light as it drifts. Gentle moves cool it; don't rush.</p>
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d'),t=document.getElementById('t');
 let mx=210,my=150,temp=100,px=100,py=100,lastMove=0,done=false;
@@ -30,7 +30,7 @@ function loop(){tt+=.016;
  x.fillStyle=g;x.fillRect(0,0,420,300);
  x.fillStyle='#e8dcc8';x.beginPath();x.arc(mx,my,12,0,7);x.fill();
  x.fillStyle='#e0a64a';x.fillRect(20,280,380*(1-(temp-20)/80),6);
- x.fillStyle='#9a8d78';x.font='12px sans-serif';x.fillText('cup temperature',20,274);
+ x.fillStyle='#9a8d78';x.font='12px sans-serif';x.fillText('cooled so far',20,274);
  requestAnimationFrame(loop)}
 loop();
 </script>
