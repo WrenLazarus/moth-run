@@ -1,0 +1,36 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Cooling Cup</title>
+<style>
+body{margin:0;background:#2a2622;color:#e8dcc8;font:18px Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center}
+h1{font-family:system-ui,sans-serif;font-weight:600;color:#e0a64a;font-size:22px;margin:8px}
+canvas{background:#1f1c19;border-radius:10px;touch-action:none;max-width:95vw}
+p{max-width:420px;margin:8px;opacity:.85}
+</style>
+<h1>Cooling Cup</h1>
+<canvas id=c width=420 height=300></canvas>
+<p id=t>Hold still in the patch of light. Move the sun-patch with your mouse or finger. Don't rush it.</p>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),t=document.getElementById('t');
+let mx=210,my=150,temp=100,px=100,py=100,lastMove=0,done=false;
+function pos(e){const r=c.getBoundingClientRect(),p=e.touches?e.touches[0]:e;mx=(p.clientX-r.left)*420/r.width;my=(p.clientY-r.top)*300/r.height;}
+c.onmousemove=c.ontouchmove=e=>{e.preventDefault();pos(e)};
+let tt=0;
+function loop(){tt+=.016;
+ // light patch drifts slowly
+ px=210+Math.sin(tt*.3)*120;py=150+Math.cos(tt*.23)*70;
+ const inLight=Math.hypot(mx-px,my-py)<55;
+ const speed=Math.hypot(mx-(loop.lx||mx),my-(loop.ly||my));loop.lx=mx;loop.ly=my;
+ if(!done){
+  if(inLight&&speed<3)temp-=.04;else if(!inLight)temp+=.01;
+  temp=Math.max(0,Math.min(100,temp));
+  if(temp<=20){done=true;t.textContent="Just right. Take a sip. 🍵";}
+ }
+ x.clearRect(0,0,420,300);
+ const g=x.createRadialGradient(px,py,5,px,py,70);g.addColorStop(0,'rgba(255,200,110,.55)');g.addColorStop(1,'rgba(255,200,110,0)');
+ x.fillStyle=g;x.fillRect(0,0,420,300);
+ x.fillStyle='#e8dcc8';x.beginPath();x.arc(mx,my,12,0,7);x.fill();
+ x.fillStyle='#e0a64a';x.fillRect(20,280,380*(1-(temp-20)/80),6);
+ x.fillStyle='#9a8d78';x.font='12px sans-serif';x.fillText('cup temperature',20,274);
+ requestAnimationFrame(loop)}
+loop();
+</script>
