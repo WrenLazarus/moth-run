@@ -478,15 +478,14 @@ async function approachKin(e) {
     if (G.flags.crab1 === 1) return say('Kettlecrab', 'Hmph. What.', 'No tea since the storm. No MINT. You know what a crab is without mint?', 'Grumpy. That\'s what. Go away.', '...Unless you have mint.');
     return say('Kettlecrab', 'Still no mint? Then still no talking. Whisperwood. Deep part. Shoo.');
   }
-  if (id === 'ploppet' && p.y === 4 && p.x === 11 && p.dir === 'left') { /* fine */ }
   const ok = await meetKin(id);
   if (ok) {
     World.ents = World.ents.filter(x => x !== e);
     G.friends.push(id);
     if (id === 'kettlecrab') G.items = G.items.filter(i => i !== 'mint');
-    World.followers.push({ id, x: e.x, y: e.y, nx: e.x, ny: e.y, px: e.x * T, py: e.y * T, dir: 'down', hop: 0 });
-    // re-thread the trail: newest friend joins at the back, stepping in from where it was
-    if (id === 'ploppet') { const f = World.followers[World.followers.length - 1]; f.x = f.nx = p.x; f.y = f.ny = p.y; f.px = p.x * T; f.py = p.y * T; }
+    // join at the back of the trail (tucked onto the tail's tile) so the next step is a clean one-tile hop
+    const tail = World.followers.length ? World.followers[World.followers.length - 1] : p;
+    World.followers.push({ id, x: tail.x, y: tail.y, nx: tail.x, ny: tail.y, px: tail.x * T, py: tail.y * T, dir: 'down', hop: 0 });
     Game.autosave();
     const n = G.friends.length;
     if (n === 1) await say(null, 'Your new friend will follow you around. Press ^START^ (Enter) to see your Kin.');

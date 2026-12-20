@@ -102,7 +102,9 @@ class Choice {
     else if (Input.hit('b') && this.cancel !== undefined) { Sound.sfx.back(); UI.pop(this); this.resolve(this.cancel); }
   }
   draw(g) {
-    const x = W - this.w - 4, y = BOX.y - this.h - 2;
+    // in a befriend scene the creature stands on the right, so keep the choices clear of it
+    const left = UI.stack.some(m => m instanceof Encounter && !m.finale);
+    const x = left ? 4 : W - this.w - 4, y = BOX.y - this.h - 2;
     frame(g, x, y, this.w, this.h);
     this.opts.forEach((o, i) => {
       Font.draw(g, o, x + 16, y + 6 + i * 12, TXT, TXT_SH);

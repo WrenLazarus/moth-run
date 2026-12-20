@@ -56,7 +56,7 @@ const Title = {
     for (let x = 0; x < W; x++) { const y = 112 - Math.sin(x / 30 + 3) * 7; g.fillRect(x, y, 1, H - y); }
     // the lantern tree on its hill
     g.fillStyle = '#3a4a4a';
-    for (let x = 0; x < W; x++) { const y = 96 + Math.pow(Math.abs(x - 180) / 60, 2) * 20; g.fillRect(x, y, 1, H - y); }
+    for (let x = 0; x < W; x++) { const y = 92 + Math.pow(Math.abs(x - 180) / 50, 2) * 18; g.fillRect(x, y, 1, H - y); }
     g.save(); g.globalAlpha = 0.2 + Math.sin(t / 40) * 0.05; g.fillStyle = '#ffd77a'; g.beginPath(); g.arc(180, 70, 36, 0, 7); g.fill(); g.restore();
     g.drawImage(LTREE[1], 148, 22);
     // ground and the five kin walking in a row
