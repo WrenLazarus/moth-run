@@ -164,15 +164,23 @@ async function useBoard() {
     }
   }
 }
+// story beats that must not be hidden behind a daily request from the same person
+// (e.g. Juniper's shell request eating the shells meant for the Shell Chime, or Pip never offering the sled run)
+function storyPending(a) {
+  const F = S.flags;
+  return (a.id === 'juniper' && F.metMayor && !F.chimeShell) || (a.id === 'hilde' && !has('pick')) ||
+    (a.id === 'pip' && !F.pipMet) || (a.id === 'ines' && !F.inesBait);
+}
 // returns true if the talk was a request turn-in
 async function requestTalk(a) {
+  const story = storyPending(a);
   for (const q of S.requests) {
     if (!q.taken || q.done) continue;
     if (q.kind === 'letter' && q.to === a.id && has('letter')) {
       await say('Oh! A letter from ' + q.whoName + '? For me? Thank you, ' + S.name + '!', a.name);
       await completeRequest(q); return true;
     }
-    if (q.who !== a.id) continue;
+    if (q.who !== a.id || story) continue;
     if (q.kind === 'fetch') {
       if (has(q.item, q.n)) {
         await say('You brought ' + q.n + ' ' + plural(ITEMS[q.item].name, q.n) + '! Perfect.', a.name);
