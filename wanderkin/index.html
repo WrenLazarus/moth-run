@@ -35,6 +35,15 @@ body.touch #pad{display:block}
 #ks{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:70px;height:22px;border-radius:11px;border:0;
   background:#4a4458;color:#cfc8dc;font:bold 11px system-ui,sans-serif;letter-spacing:1px;touch-action:none}
 #ks.on{background:#363042}
+/* phones held sideways: controls sit either side of the screen instead of under it */
+@media (orientation:landscape) and (max-height:540px){
+  body.touch #pad{position:fixed;inset:0;max-width:none;height:auto;padding:0;pointer-events:none}
+  body.touch #pad>*{pointer-events:auto}
+  body.touch #dpad{left:20px;top:auto;bottom:26px}
+  body.touch #ka{right:20px;top:auto;bottom:86px}
+  body.touch #kb{right:94px;top:auto;bottom:46px}
+  body.touch #ks{left:auto;right:24px;top:14px;bottom:auto;transform:none}
+}
 </style>
 </head>
 <body>

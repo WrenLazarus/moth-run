@@ -26,8 +26,10 @@ const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 // ---------- scaling ----------
 function fit() {
   const touch = document.body.classList.contains('touch');
-  const padH = touch ? (document.getElementById('pad').offsetHeight || 190) : 0;
-  const aw = window.innerWidth - 12, ah = window.innerHeight - padH - 12;
+  // sideways phone: the pad overlays the left/right edges (see the CSS media query), so leave room at the sides
+  const side = touch && window.innerWidth > window.innerHeight && window.innerHeight <= 540;
+  const padH = touch && !side ? (document.getElementById('pad').offsetHeight || 190) : 0;
+  const aw = window.innerWidth - (side ? 2 * 186 : 12), ah = window.innerHeight - padH - 12;
   let s = Math.min(aw / W, ah / H);
   if (s >= 2) s = Math.floor(s);
   s = Math.max(s, 0.5);

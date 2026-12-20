@@ -93,7 +93,7 @@ const Title = {
 
 async function newGame() {
   if (Save.has()) {
-    const c = await ask(null, 'Start a new adventure? Your saved game will be replaced.', ['Start over', 'Never mind'], 1);
+    const c = await ask(null, 'Start a new adventure? Your saved game will be replaced.', ['Start over', 'Never mind'], 1, 1);
     if (c !== 0) return;
   }
   Save.clear();
@@ -166,10 +166,17 @@ async function ending() {
   await say('Granny Oda', 'Oh, Pip. Well done, love. Well done.');
   await credits();
   // a latecomer
-  const sn = Object.assign({ kind: 'npc', px: 9 * T, py: 13 * T, moving: false, prog: 0, steps: 0 }, MAPS.hill.npcs.find(n => n.id === 'h_reggie'));
-  sn.x = 9; sn.y = 13; sn.px = sn.x * T; sn.py = sn.y * T;
+  // he comes up the free lane beside the path (the parade fills the path itself) until he's on screen
+  const sn = Object.assign({ kind: 'npc', moving: false, prog: 0, steps: 0 }, MAPS.hill.npcs.find(n => n.id === 'h_reggie'));
+  const lane = p.x === 9 ? 10 : 9;
+  sn.x = lane; sn.y = 12; sn.px = sn.x * T; sn.py = sn.y * T; sn.dir = 'up';
   World.ents.push(sn);
-  for (let i = 0; i < 2; i++) { sn.nx = sn.x; sn.ny = sn.y - 1; sn.moving = true; sn.prog = 0; while (sn.moving) await wait(1); await wait(40); }
+  while (sn.y > 7 && !World.blocked(sn.x, sn.y - 1, sn)) {
+    sn.nx = sn.x; sn.ny = sn.y - 1; sn.moving = true; sn.prog = 0; sn.steps++;
+    while (sn.moving) await wait(1);
+    await wait(18);
+  }
+  await wait(30);
   await say('Sir Reginald', '...Did I miss it?');
   await say('Tilly', 'YES.');
   await say('Granny Oda', 'Not at all, dear. Same time next year?');

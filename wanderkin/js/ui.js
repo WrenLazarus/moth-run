@@ -112,11 +112,12 @@ class Choice {
     });
   }
 }
-async function ask(speaker, question, opts, cancel) {
+async function ask(speaker, question, opts, cancel, start = 0) {
   const d = new Dialog(speaker, [question], { hold: true });
   UI.push(d);
   await d.promise; // fully typed
   const c = new Choice(opts, cancel === undefined ? opts.length - 1 : cancel);
+  c.i = start;
   UI.push(c);
   const r = await c.promise;
   UI.pop(d);
