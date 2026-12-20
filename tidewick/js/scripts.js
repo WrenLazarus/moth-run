@@ -95,7 +95,7 @@ function genRequest(r) {
     if (F.rubble) items.push('glowcap', 'ore');
     const it = pick(items, r), n = 2 + Math.floor(r() * 3);
     const why = { berry: 'for a pie', shell: 'for a necklace', icicle: 'to keep drinks cold', glowcap: 'for a night-light', ore: 'for a little statue' }[it];
-    return Object.assign(base, { item: it, n, reward: 18 + n * ({ berry: 6, shell: 8, icicle: 10, glowcap: 12, ore: 18 })[it], icon: ITEMS[it].icon, title: n + ' ' + ITEMS[it].name + (n > 1 ? 's' : ''), text: home.name + ' (' + home.place + ') needs ' + n + ' ' + ITEMS[it].name + 's ' + why + '.' });
+    return Object.assign(base, { item: it, n, reward: 18 + n * ({ berry: 6, shell: 8, icicle: 10, glowcap: 12, ore: 18 })[it], icon: ITEMS[it].icon, title: n + ' ' + plural(ITEMS[it].name, n), text: home.name + ' (' + home.place + ') needs ' + n + ' ' + plural(ITEMS[it].name, n) + ' ' + why + '.' });
   }
   if (k === 'fish') {
     const zones = ['sea', 'pond'];
@@ -174,10 +174,10 @@ async function requestTalk(a) {
     if (q.who !== a.id) continue;
     if (q.kind === 'fetch') {
       if (has(q.item, q.n)) {
-        await say('You brought ' + q.n + ' ' + ITEMS[q.item].name + 's! Perfect.', a.name);
+        await say('You brought ' + q.n + ' ' + plural(ITEMS[q.item].name, q.n) + '! Perfect.', a.name);
         take(q.item, q.n); await completeRequest(q); return true;
       }
-      await say('Did you find my ' + q.n + ' ' + ITEMS[q.item].name + 's? I\'ve got ' + (S.bag[q.item] || 0) + ' counted in your bag so far!', a.name); return true;
+      await say('Did you find my ' + q.n + ' ' + plural(ITEMS[q.item].name, q.n) + '? You have ' + (S.bag[q.item] || 0) + ' in your bag so far!', a.name); return true;
     }
     if (q.kind === 'fish') {
       const f = fishInBag(q.zone);
