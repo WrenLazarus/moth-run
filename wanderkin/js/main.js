@@ -166,12 +166,12 @@ async function ending() {
   await say('Granny Oda', 'Oh, Pip. Well done, love. Well done.');
   await credits();
   // a latecomer
-  // he comes up the free lane beside the path (the parade fills the path itself) until he's on screen
+  // he comes up the free lane beside the path (the parade fills the path itself) until he stands clear of the dialog box
   const sn = Object.assign({ kind: 'npc', moving: false, prog: 0, steps: 0 }, MAPS.hill.npcs.find(n => n.id === 'h_reggie'));
   const lane = p.x === 9 ? 10 : 9;
   sn.x = lane; sn.y = 12; sn.px = sn.x * T; sn.py = sn.y * T; sn.dir = 'up';
   World.ents.push(sn);
-  while (sn.y > 7 && !World.blocked(sn.x, sn.y - 1, sn)) {
+  while (sn.y > 6 && !World.blocked(sn.x, sn.y - 1, sn)) {
     sn.nx = sn.x; sn.ny = sn.y - 1; sn.moving = true; sn.prog = 0; sn.steps++;
     while (sn.moving) await wait(1);
     await wait(18);
