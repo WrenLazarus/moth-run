@@ -111,7 +111,7 @@ const World = {
         else if (p.turn > 0) p.turn--;
         else this.tryStep(d);
         this._held = true;
-      } else { this._held = false; p.turn = 0; }
+      } else { this._held = false; p.turn = 0; p.bumping = false; }
     } else if (!free && !p.moving) this._held = false;
     // followers follow player progress
     this.followers.forEach(f => {

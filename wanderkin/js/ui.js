@@ -5,7 +5,11 @@ const UI = {
   push(m) { this.stack.push(m); return m; },
   pop(m) { const i = this.stack.indexOf(m); if (i >= 0) this.stack.splice(i, 1); },
   active() { return this.stack.some(m => m.modal !== false); },
-  update() { const top = this.stack[this.stack.length - 1]; if (top && top.update) top.update(); },
+  update() {
+    const top = this.stack[this.stack.length - 1];
+    for (const m of this.stack) if (m !== top && m.idle) m.idle(); // keep scenes under dialogs animating
+    if (top && top.update) top.update();
+  },
   draw(g) { for (const m of this.stack) m.draw(g); },
 };
 

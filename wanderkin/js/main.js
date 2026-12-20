@@ -56,22 +56,22 @@ const Title = {
     for (let x = 0; x < W; x++) { const y = 112 - Math.sin(x / 30 + 3) * 7; g.fillRect(x, y, 1, H - y); }
     // the lantern tree on its hill
     g.fillStyle = '#3a4a4a';
-    for (let x = 0; x < W; x++) { const y = 118 - Math.max(0, 30 - Math.abs(x - 180) * 0.5) * 0.9; g.fillRect(x, y, 1, H - y); }
+    for (let x = 0; x < W; x++) { const y = 96 + Math.pow(Math.abs(x - 180) / 60, 2) * 20; g.fillRect(x, y, 1, H - y); }
     g.save(); g.globalAlpha = 0.2 + Math.sin(t / 40) * 0.05; g.fillStyle = '#ffd77a'; g.beginPath(); g.arc(180, 70, 36, 0, 7); g.fill(); g.restore();
     g.drawImage(LTREE[1], 148, 22);
     // ground and the five kin walking in a row
-    g.fillStyle = '#5a7e4e'; g.fillRect(0, 136, W, 24);
-    g.fillStyle = '#6a8e58'; g.fillRect(0, 136, W, 2);
+    g.fillStyle = '#5a7e4e'; g.fillRect(0, 132, W, 28);
+    g.fillStyle = '#6a8e58'; g.fillRect(0, 132, W, 2);
     for (let i = 0; i < 40; i++) { g.fillStyle = i % 2 ? '#7a9e60' : '#4a6e44'; g.fillRect(Math.floor(hash(i, 5) * W), 139 + Math.floor(hash(i, 6) * 20), 2, 1); }
     KIN_ORDER.forEach((id, i) => {
       const x = ((t * 0.35 + i * 22) % (W + 140)) - 120;
       const hop = Math.abs(Math.sin((t + i * 9) / 9)) * 3;
-      g.fillStyle = 'rgba(43,29,36,0.3)'; g.fillRect(Math.round(x) + 3, 150, 10, 2);
-      g.drawImage(KINART[id].small[Math.floor(t / 24 + i) % 2], Math.round(x), Math.round(136 - hop));
+      g.fillStyle = 'rgba(43,29,36,0.3)'; g.fillRect(Math.round(x) + 3, 144, 10, 2);
+      g.drawImage(KINART[id].small[Math.floor(t / 24 + i) % 2], Math.round(x), Math.round(130 - hop));
     });
     const px = ((t * 0.35 + 5 * 22) % (W + 140)) - 120;
     const pip = SPR.pip.right[Math.floor(t / 10) % 2 ? 1 : 2];
-    g.drawImage(pip, Math.round(px), 135);
+    g.drawImage(pip, Math.round(px), 129);
     // logo
     Font.big(g, 'Wanderkin', 84, 16, '#ffd77a', OUT, 2);
     Font.center(g, 'a small adventure', 84, 42, '#fff4d6', '#3d3050');
@@ -111,6 +111,8 @@ async function continueGame() {
   await Game.fade(true);
   Game.state = 'world';
   World.load(G.map, G.x, G.y, G.dir);
+  if (!G.flags.intro && G.map === 'home') runScript(intro);
+  else if (G.map === 'hill' && !G.flags.done) runScript(ending);
   await Game.fade(false);
 }
 async function intro() {

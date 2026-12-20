@@ -28,6 +28,7 @@ class Encounter {
     this.t++;
     if (this.mode === 'song') this.songUpdate();
   }
+  idle() { this.t++; }
   // ---------- song ----------
   playSong(song, voice) {
     this.chart = buildChart(song);
