@@ -123,7 +123,8 @@ function refreshRequests() {
   let guard = 0;
   while (S.requests.length < 3 && guard++ < 40) {
     const q = genRequest(r);
-    if (S.requests.some(o => o.title === q.title && o.who === q.who)) continue;
+    // keep the board varied: no two jobs for the same thing (e.g. three berry runs) or from the same person
+    if (S.requests.some(o => o.title === q.title || o.who === q.who || (guard < 30 && o.kind === q.kind && o.item === q.item))) continue;
     S.requests.push(q);
   }
   S.bag.letter = S.requests.filter(q => q.kind === 'letter' && q.taken && !q.done).length;

@@ -63,12 +63,12 @@ async function goFish(zone, bx, by) {
 function ripple(x, y) { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; G.parts.push({ x: x + Math.cos(a) * 3, y: y + Math.sin(a) * 1.5, vx: Math.cos(a) * 0.4, vy: Math.sin(a) * 0.2, life: 20, col: '#e8faff', s: 1 }); } }
 
 async function reelGame(F, fish) {
-  const R = { fy: 0.5, fv: 0, ft: 0.5, zy: 0.4, zv: 0, zs: 0.3 - fish.diff * 0.1, prog: 0.3, tt: 0, fish };
+  const R = { fy: 0.5, fv: 0, ft: 0.5, zy: 0.4, zv: 0, zs: 0.3 - fish.diff * 0.1, prog: 0.3, tt: 0, retarget: 40, fish };
   F.reel = R; F.state = 'reel';
   Sound.duck(30);
   while (true) {
     await wait(1); R.tt++;
-    if (--R.retarget <= 0 || R.retarget == null) { R.ft = 0.08 + Math.random() * 0.84; R.retarget = Math.floor(30 + Math.random() * (90 - fish.diff * 50)); }
+    if (--R.retarget <= 0) { R.ft = 0.08 + Math.random() * 0.84; R.retarget = Math.floor(30 + Math.random() * (90 - fish.diff * 50)); }
     R.fv += (R.ft - R.fy) * (0.003 + fish.diff * 0.006); R.fv *= 0.9;
     R.fy = clamp(R.fy + R.fv + (Math.random() - 0.5) * 0.004 * (1 + fish.diff * 3), 0.02, 0.98);
     if (Input.held.a) R.zv += 0.0019; else R.zv -= 0.0016;
@@ -295,7 +295,7 @@ function echoCrystal(k, lit) {
 }
 class CrystalEcho {
   constructor() {
-    this.seq = []; this.round = 0; this.state = 'intro'; this.t = 0; this.lit = {}; this.idx = 0; this.parts = [];
+    this.seq = []; this.round = 0; this.prevBest = S.hi.echo || 0; this.state = 'intro'; this.t = 0; this.lit = {}; this.idx = 0; this.parts = [];
     this.promise = new Promise(r => this.res = r);
     Sound.play(null);
   }
@@ -338,7 +338,7 @@ class CrystalEcho {
     if (this.state === 'good') { if (this.t === 14) Sound.sfx.crystal(); if (this.t > 50) this.nextRound(); return; }
     if (this.state === 'over') { if (this.t > 40 && (Input.hit('a') || Input.hit('b'))) { const again = Input.hit('a'); Input.consume(); this.res({ score: this.round - 1, again }); } }
   }
-  fail() { this.state = 'over'; this.t = 0; Sound.sfx.hurt(); Shake.add(2, 10); this.best = this.round - 1 >= (S.hi.echo || 0) && this.round > 1; }
+  fail() { this.state = 'over'; this.t = 0; Sound.sfx.hurt(); Shake.add(2, 10); this.best = this.round - 1 > this.prevBest; }
   draw(g) {
     g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
     // cave backdrop
