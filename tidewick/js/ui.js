@@ -472,7 +472,7 @@ class NameScreen extends Screen {
     NAME_ROWS.forEach((r, y) => { for (let x = 0; x < 10; x++) { const X = 22 + x * 21, Y = 42 + y * 15; txt(g, r[x] === ' ' ? '_' : r[x], X, Y, r[x] === ' ' ? '#b0b0b8' : TXT); if (this.cx === x && this.cy === y) { g.strokeStyle = HI; g.strokeRect(X - 3.5, Y - 2.5, 12, 13); } } });
     const by = 42 + NAME_ROWS.length * 15 + 2;
     [['DEL', 60], ['OK', 160]].forEach(([s, x], i) => { txt(g, s, x, by, i ? '#3a8a3a' : '#c04040'); if (this.cy === NAME_ROWS.length && this.cx === i) cursor(g, x - 10, by); });
-    Font.draw(g, 'Type on a keyboard, or pick letters. START jumps to OK.', 8, 150, '#6a7088');
+    Font.center(g, isTouchUI() ? 'A: add   B: delete   START: go to OK' : 'Type, or pick letters. START: go to OK', 120, 145, '#6a7088');
   }
 }
 
