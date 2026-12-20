@@ -14,6 +14,11 @@ function frame(g, x, y, w, h, style) {
 function txt(g, s, x, y, col, sh) { return Font.draw(g, s, x, y, col || TXT, sh === undefined ? TSH : sh, HI); }
 function cursor(g, x, y) { Font.draw(g, '▶', x, y + (Math.floor(G.t / 16) % 2 ? 0 : 0), TXT, TSH); }
 function fmtTime(sec) { sec = Math.floor(sec); return Math.floor(sec / 3600) + ':' + String(Math.floor(sec / 60) % 60).padStart(2, '0'); }
+// item name for a count: Tartberry -> Tartberries, Starore stays Starore, Sweet Bait stays
+function plural(name, n) {
+  if (n === 1 || /(s|ore|Bait|Cocoa)$/.test(name)) return name;
+  return /[^aeiou]y$/.test(name) ? name.slice(0, -1) + 'ies' : name + 's';
+}
 function sub(s) { return String(s).replace(/\{name\}/g, S ? S.name : 'Kid'); }
 
 const UI = {
@@ -238,7 +243,7 @@ class JournalScreen extends Screen {
     g.fillStyle = '#d8e8f0'; g.fillRect(120, 28, 110, 44);
     if (known) {
       if (this.p === 0) { const ic = icon('fish', e.col); g.drawImage(ic, 175 - 18, 32, 36, 36); }
-      else { const sp = makeCritter(e.id === 'cat' ? 'cat' : e.id); g.drawImage(sp.down[Math.floor(G.t / 20) % 2], 175 - 16, 34, 32, 32); }
+      else { const sp = spritesFor({ critter: e.id }); g.drawImage(sp.down[Math.floor(G.t / 20) % 2], 175 - 16, 34, 32, 32); }
     } else { txt(g, '?', 172, 44, '#a0a0a8'); }
     if (known) {
       txt(g, e.name, 120, 78);
@@ -479,7 +484,7 @@ async function getItem(id, n = 1, verb) {
   big ? Sound.sfx.bigItem() : Sound.sfx.item();
   Sound.duck(big ? 1.6 : 0.8);
   G.itemFlash = { id, t: 0 };
-  await say((verb || (sub('{name}') + ' got')) + ' ' + (n > 1 ? n + ' ' : '') + '^' + it.name + (n > 1 && !it.name.endsWith('s') ? 's' : '') + '^!');
+  await say((verb || (sub('{name}') + ' got')) + ' ' + (n > 1 ? n + ' ' : '') + '^' + plural(it.name, n) + '^!');
   G.itemFlash = null;
 }
 function drawItemFlash(g) {
