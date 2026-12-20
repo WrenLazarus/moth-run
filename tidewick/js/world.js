@@ -201,6 +201,14 @@ class Actor {
     if (this.moving || this.frozen || G.busy) return;
     if (--this.timer > 0) return;
     this.timer = 70 + Math.floor(Math.random() * 160);
+    // stand still while the player is right next to us (or one step away and facing us), so talking isn't a chase
+    const pl = G.player;
+    if (pl) {
+      const d = Math.abs(pl.x - this.x) + Math.abs(pl.y - this.y);
+      const [fx, fy] = DIRS[pl.dir];
+      const facingMe = Math.sign(this.x - pl.x) === fx && Math.sign(this.y - pl.y) === fy;
+      if (d <= 1 || (d === 2 && facingMe)) return;
+    }
     const r = this.def.wander;
     const ds = Object.keys(DIRS), d = ds[Math.floor(Math.random() * 4)];
     if (!r) { if (!this.def.fixed && Math.random() < 0.35) this.dir = d; return; }
