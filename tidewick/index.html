@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#16131d">
+<title>Tidewick</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#16131d;overflow:hidden;-webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none;font-family:system-ui,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#wrap{flex:1 1 auto;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#000;box-shadow:0 0 0 4px #2a2433,0 8px 30px #0008;border-radius:2px}
+#pad{display:none;width:100%;max-width:560px;height:200px;flex:0 0 auto;padding:6px 18px 18px;position:relative}
+body.touch #pad{display:block}
+body.notouch #pad{display:none!important}
+#dpad{position:absolute;left:18px;top:14px;width:156px;height:156px;touch-action:none}
+#dpad .b{position:absolute;width:52px;height:52px;background:#3b3547;border:0;box-shadow:inset 0 -4px 0 #26212f;touch-action:none;padding:0}
+#dpad .b.on{background:#2a2536;box-shadow:inset 0 3px 0 #1c1824}
+#dpad [data-k=up]{left:52px;top:0;border-radius:9px 9px 0 0}
+#dpad [data-k=down]{left:52px;top:104px;border-radius:0 0 9px 9px}
+#dpad [data-k=left]{left:0;top:52px;border-radius:9px 0 0 9px}
+#dpad [data-k=right]{left:104px;top:52px;border-radius:0 9px 9px 0}
+#dpad .c{position:absolute;left:52px;top:52px;width:52px;height:52px;background:#3b3547}
+#dpad .b::after{content:"";position:absolute;left:50%;top:50%;width:0;height:0;border:8px solid transparent;transform:translate(-50%,-50%)}
+#dpad [data-k=up]::after{border-bottom-color:#9087a6;margin-top:-4px}
+#dpad [data-k=down]::after{border-top-color:#9087a6;margin-top:4px}
+#dpad [data-k=left]::after{border-right-color:#9087a6;margin-left:-4px}
+#dpad [data-k=right]::after{border-left-color:#9087a6;margin-left:4px}
+.rb{position:absolute;border-radius:50%;border:0;width:64px;height:64px;font:bold 20px system-ui,sans-serif;color:#fff9;touch-action:none;padding:0}
+#ka{right:20px;top:28px;background:#d0564a;box-shadow:inset 0 -5px 0 #93352f}
+#kb{right:96px;top:72px;background:#d0564a;box-shadow:inset 0 -5px 0 #93352f}
+.rb.on{filter:brightness(.8);transform:translateY(2px)}
+#ks{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:76px;height:24px;border-radius:12px;border:0;
+  background:#4b4559;color:#d4cde0;font:bold 11px system-ui,sans-serif;letter-spacing:1px;touch-action:none;padding:0}
+#ks.on{background:#363042}
+@media (orientation:landscape) and (max-height:560px){
+  body.touch #pad{position:fixed;inset:0;max-width:none;height:auto;padding:0;pointer-events:none}
+  body.touch #pad>*{pointer-events:auto}
+  body.touch #dpad{left:max(16px,env(safe-area-inset-left));top:auto;bottom:24px}
+  body.touch #ka{right:max(16px,env(safe-area-inset-right));top:auto;bottom:90px}
+  body.touch #kb{right:calc(max(16px,env(safe-area-inset-right)) + 76px);top:auto;bottom:44px}
+  body.touch #ks{left:auto;right:max(20px,env(safe-area-inset-right));top:14px;bottom:auto;transform:none}
+}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="240" height="160" aria-label="Tidewick"></canvas></div>
+<div id="pad">
+  <div id="dpad"><button class="b" data-k="up" aria-label="up"></button><button class="b" data-k="left" aria-label="left"></button><div class="c"></div><button class="b" data-k="right" aria-label="right"></button><button class="b" data-k="down" aria-label="down"></button></div>
+  <button class="rb" id="kb" data-k="b">B</button>
+  <button class="rb" id="ka" data-k="a">A</button>
+  <button id="ks" data-k="start">START</button>
+</div>
+<script src="js/core.js?v=1"></script>
+<script src="js/font.js?v=1"></script>
+<script src="js/audio.js?v=1"></script>
+<script src="js/art.js?v=1"></script>
+<script src="js/themes.js?v=1"></script>
+<script src="js/world.js?v=1"></script>
+<script src="js/ui.js?v=1"></script>
+<script src="js/minigames.js?v=1"></script>
+<script src="js/scripts.js?v=1"></script>
+<script src="js/main.js?v=1"></script>
+</body>
+</html>
