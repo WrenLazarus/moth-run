@@ -425,9 +425,15 @@ const NAME_ROWS = ['ABCDEFGHIJ', 'KLMNOPQRST', 'UVWXYZ.-\' ', 'abcdefghij', 'klm
 class NameScreen extends Screen {
   constructor(def, sprite) {
     super(); this.name = ''; this.def = def; this.cx = 0; this.cy = 0; this.sprite = sprite;
+    this.grid = false; // true once the player moves the letter cursor with the arrows: then Z/X/Space act as A/B/START
+    this.t0 = performance.now();
     this.key = e => {
       if (UI.stack[UI.stack.length - 1] !== this) return;
-      if (e.key.length === 1 && /[A-Za-z0-9 .\-'!?&*]/.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); if (this.name.length < 8) { this.name += e.key; Sound.sfx.move(); } }
+      const typed = e.key.length === 1 && /[A-Za-z0-9 .\-'!?&*]/.test(e.key);
+      // key repeat (e.g. Z still held from the dialog before this screen) or a press right as the screen opens: never type it
+      if (e.repeat || performance.now() - this.t0 < 250) { if (typed || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+      if (this.grid && typed && KEYMAP[e.code]) return; // picking letters with the cursor: let the game handle Z/X/Space as buttons
+      if (typed) { e.preventDefault(); e.stopImmediatePropagation(); this.grid = false; if (this.name.length < 8) { this.name += e.key; Sound.sfx.move(); } }
       else if (e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); this.name = this.name.slice(0, -1); Sound.sfx.back(); }
       else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); this.ok(); }
     };
@@ -440,6 +446,7 @@ class NameScreen extends Screen {
   }
   update() {
     const rows = NAME_ROWS.length + 1;
+    if (Input.held.up || Input.held.down || Input.held.left || Input.held.right) this.grid = true;
     if (Input.nav('up')) { this.cy = (this.cy + rows - 1) % rows; Sound.sfx.move(); }
     if (Input.nav('down')) { this.cy = (this.cy + 1) % rows; Sound.sfx.move(); }
     const cols = this.cy === NAME_ROWS.length ? 2 : 10;
@@ -472,7 +479,7 @@ class NameScreen extends Screen {
     NAME_ROWS.forEach((r, y) => { for (let x = 0; x < 10; x++) { const X = 22 + x * 21, Y = 42 + y * 15; txt(g, r[x] === ' ' ? '_' : r[x], X, Y, r[x] === ' ' ? '#b0b0b8' : TXT); if (this.cx === x && this.cy === y) { g.strokeStyle = HI; g.strokeRect(X - 3.5, Y - 2.5, 12, 13); } } });
     const by = 42 + NAME_ROWS.length * 15 + 2;
     [['DEL', 60], ['OK', 160]].forEach(([s, x], i) => { txt(g, s, x, by, i ? '#3a8a3a' : '#c04040'); if (this.cy === NAME_ROWS.length && this.cx === i) cursor(g, x - 10, by); });
-    Font.center(g, isTouchUI() ? 'A: add   B: delete   START: go to OK' : 'Type, or pick letters. START: go to OK', 120, 145, '#6a7088');
+    Font.center(g, isTouchUI() ? 'A: add   B: delete   START: go to OK' : 'Type, or arrows + Z to pick. Enter: done', 120, 145, '#6a7088');
   }
 }
 
