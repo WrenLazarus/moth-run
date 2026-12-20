@@ -432,7 +432,8 @@ class NameScreen extends Screen {
       const typed = e.key.length === 1 && /[A-Za-z0-9 .\-'!?&*]/.test(e.key);
       // key repeat (e.g. Z still held from the dialog before this screen) or a press right as the screen opens: never type it
       if (e.repeat || performance.now() - this.t0 < 250) { if (typed || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); } return; }
-      if (this.grid && typed && KEYMAP[e.code]) return; // picking letters with the cursor: let the game handle Z/X/Space as buttons
+      if (e.key === 'Shift') { e.stopImmediatePropagation(); return; } // Shift is for capitals here, not B (which would delete a letter)
+      if (this.grid && typed && KEYMAP[e.code] && !e.shiftKey) return; // picking letters with the cursor: let the game handle Z/X/Space as buttons
       if (typed) { e.preventDefault(); e.stopImmediatePropagation(); this.grid = false; if (this.name.length < 8) { this.name += e.key; Sound.sfx.move(); } }
       else if (e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); this.name = this.name.slice(0, -1); Sound.sfx.back(); }
       else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); this.ok(); }
