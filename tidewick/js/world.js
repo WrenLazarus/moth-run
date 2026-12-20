@@ -439,6 +439,7 @@ function drawObj(g, o, cx, cy) {
     if (full && (G.t + o.x * 13) % 90 < 8) { g.fillStyle = '#ffffff'; const sx = X + 4 + ((o.x * 5) % 8), sy = Y + 3; g.fillRect(sx, sy, 1, 1); if ((G.t + o.x * 13) % 90 < 4) { g.fillRect(sx - 1, sy, 3, 1); g.fillRect(sx, sy - 1, 1, 3); } }
     return;
   }
+  if (o.kind === 'rubble' && S.flags.rubble) return;
   if (o.kind === 'chest') { const a = propArt(S.flags.iceChest ? 'chestopen' : 'chest', G.map.th); g.drawImage(a.img, X, Y); return; }
   if (o.bld) { const night = Clock.dark() > 0.45 && G.map.th !== 'cave'; g.drawImage(night ? o.imgN : o.img, X + o.ox, Y + o.oy); return; }
   if (o.tree && !G.map.indoor && G.map.th !== 'cave') {
@@ -474,7 +475,7 @@ function drawWorld(g) {
   }
   // shadows (fake depth)
   const list = [];
-  for (const o of m.objs) if (objVisible(o, cx, cy)) list.push({ y: o.y * T + 15 + (o.bld ? 0.5 : 0), x: o.x, o });
+  for (const o of m.objs) if (objVisible(o, cx, cy) && !(o.kind === 'rubble' && S.flags.rubble)) list.push({ y: o.y * T + 15 + (o.bld ? 0.5 : 0), x: o.x, o });
   for (const o of list) {
     const ob = o.o, X = ob.x * T - cx, Y = ob.y * T - cy;
     if (ob.tree) { g.fillStyle = 'rgba(20,10,30,0.22)'; g.beginPath(); g.ellipse(X + 9, Y + 14, 9, 3, 0, 0, 6.29); g.fill(); }
@@ -502,8 +503,23 @@ function drawWorld(g) {
     g.fillRect(X + 2, Y + 10, 3, 2); g.fillStyle = OUT; g.fillRect(X + 2, Y + 12, 3, 1);
     Font.draw(g, e.ch, X + (e.ch === '!' ? 3 : e.ch === '?' ? 2 : 1), Y + 1, e.ch === '♥' ? '#e04858' : '#d04040');
   }
+  drawClouds(g);
   drawWeather(g);
   drawLighting(g);
+}
+// drifting cloud shadows (fake depth: something tall is passing overhead)
+function drawClouds(g) {
+  const m = G.map; if (m.indoor || m.th === 'cave') return;
+  const day = 1 - Clock.dark(); if (day < 0.2) return;
+  const mw = m.w * T + 260;
+  g.fillStyle = 'rgba(30,30,70,' + (0.085 * day).toFixed(3) + ')';
+  for (let i = 0; i < 4; i++) {
+    const x = ((G.t * 0.12 + i * 211) % mw) - 130 - G.cam.x, y = (i * 97 + 40) % (m.h * T) - G.cam.y;
+    if (x < -80 || x > W + 80 || y < -50 || y > H + 50) continue;
+    g.beginPath();
+    g.ellipse(x, y, 34, 14, 0, 0, 6.29); g.ellipse(x + 22, y - 6, 22, 12, 0, 0, 6.29); g.ellipse(x - 20, y + 4, 20, 10, 0, 0, 6.29);
+    g.fill();
+  }
 }
 function emote(a, ch = '!', dur = 40) { G.emotes.push({ a, ch, t: 0, dur }); return wait(dur); }
 
@@ -528,7 +544,7 @@ function drawBanner(g) {
 // ---------- script runner ----------
 function runScript(fn) {
   G.busy++;
-  Input.clearAll();
+  Input.consume();
   return Promise.resolve().then(fn).catch(e => console.error(e)).finally(() => { G.busy = Math.max(0, G.busy - 1); Input.consume(); });
 }
 // walk an actor along a list of dirs (scripts)

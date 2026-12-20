@@ -76,12 +76,13 @@ applyTouchOpt();
 const Input = {
   held: { up: 0, down: 0, left: 0, right: 0, a: 0, b: 0, start: 0 },
   pressed: {},
+  queue: {},
   rep: {},
   dirStack: [],
   anyPress: false,
   set(k, on) {
     if (on) {
-      if (!this.held[k]) { this.pressed[k] = 1; this.anyPress = true; this.rep[k] = 0; }
+      if (!this.held[k]) { this.queue[k] = 1; this.rep[k] = 0; }
       this.held[k] = 1;
       if (DIRS[k]) { this.dirStack = this.dirStack.filter(d => d !== k); this.dirStack.push(k); }
     } else {
@@ -100,8 +101,11 @@ const Input = {
     if (this.held[k]) { this.rep[k] = (this.rep[k] || 0) + 1; if (this.rep[k] > 18 && this.rep[k] % 5 === 0) return true; }
     return false;
   },
-  endFrame() { this.pressed = {}; this.anyPress = false; },
-  clearAll() { for (const k in this.held) this.held[k] = 0; this.dirStack = []; this.pressed = {}; },
+  // presses are double-buffered: events fill the queue, beginFrame() makes them visible for one whole frame
+  // (including async script continuations that run after the frame's synchronous work).
+  beginFrame() { this.pressed = this.queue; this.queue = {}; this.anyPress = Object.keys(this.pressed).length > 0; },
+  endFrame() {},
+  clearAll() { for (const k in this.held) this.held[k] = 0; this.dirStack = []; this.pressed = {}; this.queue = {}; },
   consume() { this.pressed = {}; }
 };
 const KEYMAP = {
@@ -116,8 +120,7 @@ window.addEventListener('keydown', e => {
   if (!k) return;
   e.preventDefault();
   if (e.repeat) return;
-  if (e.code === 'Escape') Input.pressed.esc = 1;
-  Input.set(k, 1);
+    Input.set(k, 1);
 });
 window.addEventListener('keyup', e => {
   const k = KEYMAP[e.code];
