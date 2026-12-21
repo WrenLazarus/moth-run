@@ -351,7 +351,7 @@ class CrystalEcho {
       const [x, y] = ECHO_POS[k], lit = this.lit[k] > 0;
       if (lit) { const gr = g.createRadialGradient(x, y - 10, 0, x, y - 10, 34); gr.addColorStop(0, lightColor(CRYSTAL_LIGHT[ECHO_COL[k]], 0.6)); gr.addColorStop(1, lightColor(CRYSTAL_LIGHT[ECHO_COL[k]], 0)); g.fillStyle = gr; g.fillRect(x - 34, y - 44, 68, 68); }
       g.drawImage(echoCrystal(k, lit), x - 16, y - 30 - (lit ? 1 : 0));
-      Font.center(g, { up: '↑', left: '←', right: '→', down: '↓' }[k], x + (k === 'left' ? -24 : k === 'right' ? 24 : 0), y - (k === 'up' ? 38 : k === 'down' ? -4 : 14), '#8070a8');
+      Font.center(g, { up: '↑', left: '←', right: '→', down: '↓' }[k], x + (k === 'left' ? -24 : k === 'right' || k === 'up' ? 24 : 0), y - (k === 'up' ? 20 : k === 'down' ? -4 : 14), '#8070a8'); // (up sits beside its crystal: above it would hide under the HUD bar)
     }
     for (let i = this.parts.length - 1; i >= 0; i--) { const p = this.parts[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.03; p.life--; if (p.life <= 0) { this.parts.splice(i, 1); continue; } g.globalAlpha = p.life / 30; g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); g.globalAlpha = 1; }
     g.fillStyle = 'rgba(14,10,22,0.8)'; g.fillRect(0, 0, W, 14);

@@ -79,7 +79,11 @@ function buildMap(id) {
     if (c === 'k') return 'S';
     if (c === 'E') return ':';
     if ((c === 'r' || c === 'C') && def.ice && x >= def.ice.x && y >= def.ice.y && x < def.ice.x + 7 && y < def.ice.y + 6) return 'i';
-    if ('TLxqbBrMwOnlZceouy'.includes(c)) return '.';
+    if ('TLxqbBrMwOnlZceouy'.includes(c)) {
+      // props standing on the beach sit on sand, not on a square of grass
+      const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => { const r = g[y + dy]; const q = r && r[x + dx]; return q === 'S' || q === 'k'; }).length;
+      return n >= 2 ? 'S' : '.';
+    }
     if (c === 'f' || c === 'g') return '.';
     return c;
   }).join(''));
