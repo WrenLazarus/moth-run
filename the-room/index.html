@@ -11,8 +11,9 @@ const lines={stool:["You sit. The wood is warm where the light has been.","The l
 kettle:["The kettle ticks. It almost boils. It doesn't.","Almost. Maybe later.","It hums like it's thinking about it."],
 cup:["A mismatched mug, faintly steaming.","You hold the cup. It's exactly warm enough.","Someone left this here for you."],
 door:["The door is open. It has always been open.","Outside, something sounds like the sea. You don't have to go."],
+book:["The Lighthouse Keeper's Almanac, face-down, open at a page about tides.","A pencil note in the margin: \"still here.\"","You leave it as it was. Someone will want it later."],
 shelf:["Half-finished things, kept anyway.","A tiny game with no ending yet. That's okay."]};
-const zones={stool:[130,300,110,150],kettle:[640,250,70,70],cup:[360,330,60,50],door:[40,90,70,260],shelf:[600,70,150,90]};
+const zones={stool:[130,300,110,150],kettle:[640,250,70,70],cup:[360,330,60,50],door:[40,90,70,260],shelf:[600,70,150,90],book:[250,290,70,40]};
 c.onclick=e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*800/r.width,y=(e.clientY-r.top)*480/r.height;
 for(const k in zones){const [a,b,w,h]=zones[k];if(x>a&&x<a+w&&y>b&&y<b+h){if(k=='stool')sitting=!sitting;
 const L=lines[k];T.textContent=L[msg++%L.length];return}}T.textContent="You look around."};
@@ -39,5 +40,7 @@ g.fillStyle='#777';g.fillRect(660,275,50,36);g.fillRect(670,263,30,12);
 g.fillStyle='#2f6f77';g.fillRect(40,90,70,260);g.fillStyle='#10272a';g.fillRect(40,90,18,260);
 // shelf
 g.fillStyle='#4a3a2c';g.fillRect(600,150,150,8);[610,650,690,720].forEach((x,i)=>{g.fillStyle=['#a5603c','#5a7a5a','#c9a24a','#6a5a8a'][i];g.fillRect(x,120-i*3,24,30+i*3)});
+// small shelf + open book (Nell's)
+g.fillStyle='#4a3a2c';g.fillRect(250,325,80,6);g.fillStyle='#d8c9a0';g.fillRect(262,308,22,17);g.fillRect(284,308,22,17);g.fillStyle='#8a7a58';g.fillRect(283,306,2,19);
 g.fillStyle='rgba(0,0,0,'+(.15+.1*Math.sin(t))+')';g.fillRect(0,0,800,480*0);requestAnimationFrame(f)}f();
 </script>
