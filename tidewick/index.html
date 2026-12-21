@@ -16,6 +16,7 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;backg
 #pad{display:none;width:100%;max-width:560px;height:200px;flex:0 0 auto;padding:6px 18px 18px;position:relative}
 body.touch #pad{display:block}
 body.notouch #pad{display:none!important}
+body.touch:not(.notouch) #keys{display:none}
 #dpad{position:absolute;left:18px;top:14px;width:156px;height:156px;touch-action:none}
 #dpad .b{position:absolute;width:52px;height:52px;background:#3b3547;border:0;box-shadow:inset 0 -4px 0 #26212f;touch-action:none;padding:0}
 #dpad .b.on{background:#2a2536;box-shadow:inset 0 3px 0 #1c1824}
@@ -57,13 +58,13 @@ body.notouch #pad{display:none!important}
 </div>
 <script src="js/core.js?v=4"></script>
 <script src="js/font.js?v=4"></script>
-<script src="js/audio.js?v=4"></script>
+<script src="js/audio.js?v=5"></script>
 <script src="js/art.js?v=4"></script>
 <script src="js/themes.js?v=4"></script>
 <script src="js/world.js?v=5"></script>
 <script src="js/ui.js?v=6"></script>
 <script src="js/minigames.js?v=4"></script>
-<script src="js/scripts.js?v=5"></script>
+<script src="js/scripts.js?v=6"></script>
 <script src="js/main.js?v=4"></script>
 </body>
 </html>

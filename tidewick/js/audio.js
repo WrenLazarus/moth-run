@@ -34,6 +34,8 @@ const Sound = (() => {
   }
   window.addEventListener('keydown', unlock);
   window.addEventListener('pointerdown', unlock);
+  window.addEventListener('touchend', unlock); // iOS Safari only resumes audio from touchend / click
+  window.addEventListener('click', unlock);
   function now() { return ac ? ac.currentTime : performance.now() / 1000; }
 
   function tone(wave, f, t, dur, vol, dest, o = {}) {

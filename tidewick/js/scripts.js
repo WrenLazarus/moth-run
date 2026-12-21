@@ -623,6 +623,7 @@ async function bellFlow() {
   ['C4', 'G4', 'C5', 'E5', 'G5', 'C6'].forEach((n, i) => Sound.tone('tri', n, t + i * 0.18, 1.6, 0.18, null, { decay: 0.4, sustain: 0.3, vib: 0.006 }));
   await wait(110);
   F.bellFixed = true;
+  for (const id of ['chimeShell', 'chimeFrost', 'chimeGlass']) take(id); // they hang on the bell now
   await say('BONNNNNG! The crack seals over with a line of light!');
   G.bellSwing = 0;
   const may = npc('mayor');
