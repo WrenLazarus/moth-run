@@ -29,8 +29,12 @@ steam.forEach(s=>{s.y-=.4;s.a-=.01;g.fillStyle='rgba(240,230,210,'+Math.max(s.a,
 // stool
 g.fillStyle='#6b5640';g.fillRect(140,350,70,10);g.fillRect(150,360,6,40);g.fillRect(194,360,6,40);
 if(sitting){g.fillStyle='#c9a77a';g.beginPath();g.arc(175,320,16,0,7);g.fill();g.fillRect(160,335,30,18);g.fillStyle='#7a4a4a';g.fillRect(155,345,40,12)}
+// counter + towel
+g.fillStyle='#4a3a2c';g.fillRect(620,318,120,10);g.fillRect(630,328,8,52);g.fillRect(722,328,8,52);g.fillStyle='#b9a98a';g.fillRect(645,311,70,7);
+// sill dust
+g.fillStyle='rgba(230,215,180,.5)';for(let i=0;i<14;i++)g.fillRect(300+i*14+(i*7%5),210,3,2);
 // kettle
-g.fillStyle='#777';g.fillRect(650,282,50,36);g.fillRect(660,270,30,12);
+g.fillStyle='#777';g.fillRect(660,275,50,36);g.fillRect(670,263,30,12);
 // door
 g.fillStyle='#2f6f77';g.fillRect(40,90,70,260);g.fillStyle='#10272a';g.fillRect(40,90,18,260);
 // shelf
