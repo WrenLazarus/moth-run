@@ -1,0 +1,39 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>The Room</title>
+<style>html,body{margin:0;background:#1b1917;color:#e8dcc6;font-family:Georgia,serif;height:100%;overflow:hidden}
+canvas{display:block;margin:auto;max-width:100%;max-height:calc(100% - 64px)}
+#t{height:64px;display:flex;align-items:center;justify-content:center;font-style:italic;padding:0 16px;text-align:center}</style>
+<canvas id=c width=800 height=480></canvas><div id=t>Click things. Nothing is in a hurry.</div>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),T=document.getElementById('t');
+let t=0,sitting=false,sat=0,steam=[],cupWarm=1,msg=0;
+const lines={stool:["You sit. The wood is warm where the light has been.","The light has moved a little since you sat.","Dust drifts through the window light. You watch it for a while."],
+kettle:["The kettle ticks. It almost boils. It doesn't.","Almost. Maybe later.","It hums like it's thinking about it."],
+cup:["A mismatched mug, faintly steaming.","You hold the cup. It's exactly warm enough.","Someone left this here for you."],
+door:["The door is open. It has always been open.","Outside, something sounds like the sea. You don't have to go."],
+shelf:["Half-finished things, kept anyway.","A tiny game with no ending yet. That's okay."]};
+const zones={stool:[130,300,110,150],kettle:[640,250,70,70],cup:[360,330,60,50],door:[40,90,70,260],shelf:[600,70,150,90]};
+c.onclick=e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*800/r.width,y=(e.clientY-r.top)*480/r.height;
+for(const k in zones){const [a,b,w,h]=zones[k];if(x>a&&x<a+w&&y>b&&y<b+h){if(k=='stool')sitting=!sitting;
+const L=lines[k];T.textContent=L[msg++%L.length];return}}T.textContent="You look around."};
+function f(){t+=.01;g.fillStyle='#2a2522';g.fillRect(0,0,800,480);g.fillStyle='#3a312b';g.fillRect(0,380,800,100);
+// window + moving light
+g.fillStyle='#d8b86a';g.fillRect(300,60,200,150);g.fillStyle='#2a2522';g.fillRect(398,60,4,150);g.fillRect(300,133,200,4);
+const sx=(t*30%600)-100;g.save();g.globalAlpha=.18;g.fillStyle='#f3d98a';g.beginPath();g.moveTo(300,210);g.lineTo(500,210);g.lineTo(520+sx*.4,420);g.lineTo(200+sx*.4,420);g.fill();g.restore();
+// table
+g.fillStyle='#4a3a2c';g.fillRect(250,340,300,16);g.fillRect(270,356,12,60);g.fillRect(520,356,12,60);
+// cup
+g.fillStyle='#8a5a3c';g.fillRect(370,320,34,22);g.strokeStyle='#8a5a3c';g.strokeRect(402,326,8,10);
+if(Math.random()<.08)steam.push({x:387+Math.random()*10,y:318,a:1});
+steam.forEach(s=>{s.y-=.4;s.a-=.01;g.fillStyle='rgba(240,230,210,'+Math.max(s.a,0)*.4+')';g.fillRect(s.x+Math.sin(s.y/9)*3,s.y,3,3)});steam=steam.filter(s=>s.a>0);
+// stool
+g.fillStyle='#6b5640';g.fillRect(140,350,70,10);g.fillRect(150,360,6,40);g.fillRect(194,360,6,40);
+if(sitting){g.fillStyle='#c9a77a';g.beginPath();g.arc(175,320,16,0,7);g.fill();g.fillRect(160,335,30,18);g.fillStyle='#7a4a4a';g.fillRect(155,345,40,12)}
+// kettle
+g.fillStyle='#777';g.fillRect(650,282,50,36);g.fillRect(660,270,30,12);
+// door
+g.fillStyle='#2f6f77';g.fillRect(40,90,70,260);g.fillStyle='#10272a';g.fillRect(40,90,18,260);
+// shelf
+g.fillStyle='#4a3a2c';g.fillRect(600,150,150,8);[610,650,690,720].forEach((x,i)=>{g.fillStyle=['#a5603c','#5a7a5a','#c9a24a','#6a5a8a'][i];g.fillRect(x,120-i*3,24,30+i*3)});
+g.fillStyle='rgba(0,0,0,'+(.15+.1*Math.sin(t))+')';g.fillRect(0,0,800,480*0);requestAnimationFrame(f)}f();
+</script>
