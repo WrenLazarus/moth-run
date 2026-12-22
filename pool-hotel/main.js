@@ -99,12 +99,12 @@ async function boot() {
       const wave = water.height(p.x, p.z), top = wave + .13; let t = 0; if (dive) t = -1.7; else if (jump) t = 1.7; else if (f > 0 && P.pitch < -.45) t = Math.sin(P.pitch) * 1.7 * f; else if (P.ey < top) t = P.ey < top - .7 ? .55 : (top - P.ey) * 2.2;
       v.y += (t - v.y) * (1 - Math.exp(-dt * 4)); p.x += v.x * dt; p.z += v.z * dt; P.ey += v.y * dt; if (P.ey > top) { P.ey += (top - P.ey) * Math.min(1, dt * 8); if (v.y > 0) v.y *= .8; }
       P.ey = Math.max(P.ey, fl + .4); P.eye = clamp(P.ey - fl, .4, 1.62); p.y = P.ey - P.eye; collide();
-      if (jump && nearEdge() && P.ey > top - .25) { P.swim = false; v.y = 5.7; P.eye = 1.62; p.y = Math.max(P.ey - 1.62, fl); P.hop = .7; snd.splash(.25); }
+      if (jump && nearEdge() && P.ey > top - .25) { P.swim = false; v.y = 6.5; P.eye = 1.62; p.y = Math.max(P.ey - 1.62, fl); P.hop = .7; snd.splash(.25); }
       else if (!dive && poolFloor(p.x) > WL - 1.42 && P.ey > WL - .02) { P.swim = false; v.y = 0; p.y = poolFloor(p.x); P.eye = Math.max(.4, P.ey - p.y); } // shallow: stand up
       else if (!inPool(p.x, p.z)) P.swim = false;
     } else {
       P.hop = Math.max(0, (P.hop || 0) - dt); v.y -= (wet > .9 && P.hop <= 0 ? 3 : 11) * dt; if (wet > .4 && v.y < -1 && P.hop <= 0) v.y += (-1 - v.y) * Math.min(1, dt * 7);
-      if (jump && P.ground) { v.y = wet > .5 ? 5.0 : 3.9; if (wet > .5) P.hop = .6; P.ground = false; }
+      if (jump && P.ground) { v.y = wet > .5 ? 4.2 + 1.65 * wet : 3.9; if (wet > .5) P.hop = .7; P.ground = false; }
       p.x += v.x * dt; p.z += v.z * dt; const py = p.y; p.y += v.y * dt; const sup = collide();
       if (p.y <= sup || (P.ground && v.y <= 0 && p.y - sup < .36)) { if (!P.ground && v.y < -2.5 && !wet) snd.step('hard'); p.y = p.y < sup ? Math.min(sup, py + Math.max(dt * 4, 0) + .0) : Math.max(sup, p.y - dt * 3); if (p.y < sup - .5) p.y = sup; v.y = 0; P.ground = true; } else P.ground = false;
       P.eye += (1.62 - P.eye) * Math.min(1, dt * 6);
