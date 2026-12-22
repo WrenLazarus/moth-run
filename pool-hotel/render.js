@@ -1,7 +1,7 @@
 // Sky, lit materials, and the frame: reflection -> scene -> water/glass -> bloom -> tonemap.
 import * as THREE from './vendor/three.module.min.js';
-import { SUN, SUN_E, WL, POOL } from './world.js';
-import { U, VIEW, POOL_GLSL, DEPTH_GLSL, pass, quadMat } from './water.js';
+import { SUN, SUN_E, WL, POOL } from './world.js?v=3';
+import { U, VIEW, POOL_GLSL, DEPTH_GLSL, pass, quadMat } from './water.js?v=3';
 
 const SKY = /* glsl */`
 float h21(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }

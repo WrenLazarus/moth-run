@@ -1,9 +1,9 @@
 import * as THREE from './vendor/three.module.min.js';
-import { buildWorld, buildDoor, POOL, WL, SUN, SUN_E, STEPS, poolFloor, inPool, BAKE_RANGE } from './world.js';
-import { Water, waterSurface, poolShell, U } from './water.js';
-import { makeTextures } from './textures.js';
-import { makeSky, makeMaterials, glassMaterial, Frame } from './render.js';
-import { Sound } from './audio.js';
+import { buildWorld, buildDoor, POOL, WL, SUN, SUN_E, STEPS, poolFloor, inPool, BAKE_RANGE } from './world.js?v=3';
+import { Water, waterSurface, poolShell, U } from './water.js?v=3';
+import { makeTextures } from './textures.js?v=3';
+import { makeSky, makeMaterials, glassMaterial, Frame } from './render.js?v=3';
+import { Sound } from './audio.js?v=3';
 
 const $ = id => document.getElementById(id), canvas = $('c'), qs = new URLSearchParams(location.search);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), tick = () => new Promise(r => setTimeout(r, 0));
@@ -14,7 +14,7 @@ async function boot() {
   r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.info.autoReset = false;
   const snd = new Sound(); await tick();
   const T = makeTextures(Math.min(8, r.capabilities.getMaxAnisotropy())); await tick();
-  const bakeData = new Uint8Array(await (await fetch(new URL('./bake.bin', import.meta.url))).arrayBuffer());
+  const bakeData = new Uint8Array(await (await fetch(new URL('./bake.bin?v=3', import.meta.url))).arrayBuffer());
   const { B, doors, windows, bell, spawn } = buildWorld(), mats = makeMaterials(T), sky = makeSky(r);
   const scene = new THREE.Scene(), over = new THREE.Scene(), cam = new THREE.PerspectiveCamera(70, 1, .05, 300); cam.rotation.order = 'YXZ';
   scene.background = sky.cube; scene.environment = sky.env;
@@ -78,7 +78,7 @@ async function boot() {
   let playing = false, locked = false, camY = 1.62, touch = null, joy = { x: 0, y: 0 }, holding = false;
   const doorHit = d => { const t = d.base + d.a, dx = Math.cos(t), dz = -Math.sin(t), rx = P.p.x - d.x, rz = P.p.z - d.z, k = clamp(rx * dx + rz * dz, 0, d.w), nx = rx - dx * k, nz = rz - dz * k, l = Math.hypot(nx, nz); return l < RAD + .03 && P.p.y < d.h ? [nx / (l || 1), nz / (l || 1), RAD + .03 - l] : null; };
   function collide(doorsToo = true) {
-    let sup = inPool(P.p.x, P.p.z) ? poolFloor(P.p.x) : 0; const p = P.p, st = P.swim ? .1 : .36;
+    let sup = inPool(P.p.x, P.p.z) ? poolFloor(P.p.x) : 0; const p = P.p, st = P.swim ? .1 : p.y < -.02 ? .45 : .36; // the top pool step is .38 below the deck
     for (let it = 0; it < 2; it++) for (const b of B.col) {
       if (p.x < b[0] - RAD || p.x > b[3] + RAD || p.z < b[2] - RAD || p.z > b[5] + RAD || b[1] > p.y + 1.7) continue;
       if (b[4] <= p.y + st) { if (b[4] > sup && p.x > b[0] - .12 && p.x < b[3] + .12 && p.z > b[2] - .12 && p.z < b[5] + .12) sup = b[4]; continue; }

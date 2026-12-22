@@ -1,6 +1,6 @@
 // The pool: GPU ripple simulation, refracted caustics, and the shaders that share them.
 import * as THREE from './vendor/three.module.min.js';
-import { POOL, WL, DEEP, SA, SB, SUN, SUN_E, STEPS, poolFloor, inPool } from './world.js';
+import { POOL, WL, DEEP, SA, SB, SUN, SUN_E, STEPS, poolFloor, inPool } from './world.js?v=3';
 
 const f = n => { const s = String(+n.toFixed(6)); const t = /[.e]/.test(s) ? s : s + '.0'; return n < 0 ? `(${t})` : t; };
 const v3 = a => `vec3(${a.map(f).join(',')})`;
