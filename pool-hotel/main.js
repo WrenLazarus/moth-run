@@ -34,7 +34,7 @@ async function boot() {
   // ---- grass blades near the paving
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute([-.012, 0, 0, .012, 0, 0, .02, .09, .015], 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute([.45, .5, .4, .45, .5, .4, 1.25, 1.2, 1], 3)); constBake(bg, [1.3, 1.6, 1.9]);
   const NB = 26000, blades = new THREE.InstancedMesh(bg, mats.leaf, NB), dm = new THREE.Object3D(), bc = new THREE.Color(); let bi = 0;
-  while (bi < NB) { const x = (Math.random() * 2 - 1) * 15.9, z = -6.8 + Math.random() * 24.3; if ((Math.abs(x) < 9.55 && z > 0 && z < 15.25) || (Math.abs(x) < 11.05 && z < .05)) continue; dm.position.set(x, -.015, z); dm.rotation.set(Math.random() * .5 - .25, Math.random() * 6.3, Math.random() * .5 - .25); dm.scale.set(1, .5 + Math.random() * .8, 1); dm.updateMatrix(); blades.setMatrixAt(bi, dm.matrix); const s = .7 + Math.random() * .6; bc.setRGB(.2 * s, .34 * s, .07 * s); blades.setColorAt(bi++, bc); }
+  while (bi < NB) { const x = (Math.random() * 2 - 1) * 15.9, z = -6.8 + Math.random() * 24.3; if ((Math.abs(x) < 9.55 && z > 0 && z < 15.25) || (Math.abs(x) < 11.05 && z < .05)) continue; dm.position.set(x, -.015, z); dm.rotation.set(Math.random() * .5 - .25, Math.random() * 6.3, Math.random() * .5 - .25); dm.scale.set(1, .5 + Math.random() * .8, 1); dm.updateMatrix(); blades.setMatrixAt(bi, dm.matrix); const s = .7 + Math.random() * .6; bc.setRGB(1.5 * s, 1.5 * s, 1.1 * s); blades.setColorAt(bi++, bc); }
   blades.receiveShadow = true; blades.frustumCulled = false; scene.add(blades);
 
   // ---- sign

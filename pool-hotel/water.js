@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { POOL, WL, DEEP, SA, SB, SUN, SUN_E, STEPS, poolFloor, inPool } from './world.js';
 
-const f = n => { const s = String(+n.toFixed(6)); return /[.e]/.test(s) ? s : s + '.0'; };
+const f = n => { const s = String(+n.toFixed(6)); const t = /[.e]/.test(s) ? s : s + '.0'; return n < 0 ? `(${t})` : t; };
 const v3 = a => `vec3(${a.map(f).join(',')})`;
 const RS = SUN.clone().negate(); { const eta = 1 / 1.33, c = -RS.y, k = 1 - eta * eta * (1 - c * c); RS.multiplyScalar(eta); RS.y += eta * c - Math.sqrt(k); } // refracted sun ray
 

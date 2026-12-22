@@ -39,10 +39,10 @@ function inject(mat, o = {}) {
   }; mat.customProgramCacheKey = () => 'lido' + (o.sway ? 1 : 0); return mat;
 }
 export function makeMaterials(T) {
-  const S = (t, rough, o = {}, io) => inject(new THREE.MeshStandardMaterial({ map: t?.[0], normalMap: t?.[1], roughness: rough, vertexColors: true, ...o }), io);
+  const S = (t, rough, o = {}, io) => inject(new THREE.MeshStandardMaterial({ ...(t && { map: t[0], normalMap: t[1] }), roughness: rough, vertexColors: true, ...o }), io);
   return {
     stucco: S(T.stucco, .92), plaster: S(T.plaster, .9), parquet: S(T.parquet, .42), checker: S(T.checker, .22), deck: S(T.deck, .74), coping: S(T.coping, .55), grass: S(T.grass, .95), hedge: S(T.hedge, .85),
-    wood: S(T.wood, .52), cloth: S(T.cloth, .95, { side: THREE.DoubleSide }), paint: S(null, .5), metal: S(null, .26, { metalness: .9 }), leaf: S(null, .55, { side: THREE.DoubleSide }, { sway: 1 }), far: S(T.grass, 1), toy: S(null, .3),
+    wood: S(T.wood, .52), cloth: S(T.cloth, .95, { side: THREE.DoubleSide }), paint: S(null, .5), metal: S(null, .26, { metalness: .9 }), leaf: S(null, .55, { side: THREE.DoubleSide, color: new THREE.Color(.13, .22, .07) }, { sway: 1 }), far: S(T.grass, 1), toy: S(null, .3),
     glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 5), vertexColors: true, toneMapped: false }),
   };
 }
