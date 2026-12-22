@@ -7,11 +7,11 @@ const SKY = /* glsl */`
 float h21(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y); }
 float fbm(vec2 p){ float a=.5,r=0.; for(int i=0;i<6;i++){ r+=a*vn(p); p=mat2(1.6,1.2,-1.2,1.6)*p+7.1; a*=.5; } return r; }
-vec3 air(vec3 d,vec3 S){ float h=max(d.y,0.),s=max(dot(d,S),0.),k=pow(1.-h,4.5); vec3 c=mix(vec3(.13,.30,.62),vec3(.92,.76,.60),k); c+=vec3(1.,.62,.32)*(pow(s,6.)*.5+pow(s,48.)*1.3)+vec3(1.,.85,.6)*pow(s,700.)*14.; return c; }
+vec3 air(vec3 d,vec3 S){ float h=max(d.y,0.),s=max(dot(d,S),0.),k=pow(1.-h,4.5); vec3 c=mix(vec3(.12,.33,.66),vec3(.90,.80,.68),k); c+=vec3(1.,.62,.32)*(pow(s,6.)*.5+pow(s,48.)*1.3)+vec3(1.,.85,.6)*pow(s,700.)*14.; return c; }
 vec3 skyColor(vec3 d,vec3 S){
-  vec3 c=air(d,S); float az=atan(d.x,-d.z);
-  if(d.y>0.){ vec2 p=d.xz/(d.y+.16); float n=fbm(p*vec2(.55,1.1)+vec2(3.,1.)),m=fbm(p*vec2(.55,1.1)+vec2(3.,1.)+S.xz*.12); float a=smoothstep(.5,.82,n)*smoothstep(0.02,.2,d.y); float lit=clamp(.6+(n-m)*3.,0.,1.); c=mix(c,mix(vec3(.62,.56,.62),vec3(1.5,1.18,.88),lit)+vec3(1.,.6,.3)*pow(max(dot(d,S),0.),10.),a*.75); }
-  float isl=.045*pow(max(0.,sin(az*2.3+1.)),2.)*(.7+.5*vn(vec2(az*9.,1.))+.2*vn(vec2(az*34.,2.))); // headlands across the bay
+  vec3 c=air(d,S); float az=atan(d.x,d.z);
+  if(d.y>0.){ vec2 p=d.xz/(d.y+.16); float n=fbm(p*vec2(.55,1.1)+vec2(3.,1.)),m=fbm(p*vec2(.55,1.1)+vec2(3.,1.)+S.xz*.12); float a=smoothstep(.5,.82,n)*smoothstep(0.02,.2,d.y); float lit=clamp(.6+(n-m)*3.,0.,1.); c=mix(c,mix(vec3(.72,.69,.72),vec3(1.5,1.18,.88),lit)+vec3(1.,.6,.3)*pow(max(dot(d,S),0.),10.),a*.75); }
+  float isl=.045*pow(max(0.,sin(az*2.+2.2)),2.)*(.7+.5*vn(vec2(az*9.,1.))+.2*vn(vec2(az*34.,2.))); // headlands across the bay
   if(d.y<isl && d.y>-.012) c=mix(vec3(.30,.33,.42),air(vec3(d.x,.02,d.z),S),.52);
   if(d.y<=-.004){ float t=1./max(-d.y,.004); vec2 p=d.xz*t; float w=fbm(p*vec2(1.3,2.3)); float F=pow(1.-min(-d.y,1.),6.); vec3 sea=mix(vec3(.02,.13,.2),air(normalize(vec3(d.x,.12+.1*w,d.z)),S)*.75,.12+.75*F);
     float g=pow(max(dot(normalize(vec3(d.x,0,d.z)),normalize(vec3(S.x,0,S.z))),0.),60.); sea+=vec3(1.,.72,.42)*g*smoothstep(.45,.75,w)*1.6; c=mix(sea,air(vec3(d.x,.01,d.z),S),exp(-max(-d.y-.004,0.)*22.)*.55); }
@@ -39,7 +39,7 @@ function inject(mat, o = {}) {
   }; mat.customProgramCacheKey = () => 'lido' + (o.sway ? 1 : 0); return mat;
 }
 export function makeMaterials(T) {
-  const S = (t, rough, o = {}, io) => inject(new THREE.MeshStandardMaterial({ ...(t && { map: t[0], normalMap: t[1] }), roughness: rough, vertexColors: true, ...o }), io);
+  const S = (t, rough, o = {}, io) => inject(new THREE.MeshStandardMaterial({ ...(t && { map: t[0], normalMap: t[1] }), roughness: rough, vertexColors: true, shadowSide: THREE.DoubleSide, ...o }), io);
   return {
     stucco: S(T.stucco, .92), plaster: S(T.plaster, .9), parquet: S(T.parquet, .42), checker: S(T.checker, .22), deck: S(T.deck, .74), coping: S(T.coping, .55), grass: S(T.grass, .95), hedge: S(T.hedge, .85),
     wood: S(T.wood, .52), cloth: S(T.cloth, .95, { side: THREE.DoubleSide }), paint: S(null, .5), metal: S(null, .26, { metalness: .9 }), leaf: S(null, .55, { side: THREE.DoubleSide, color: new THREE.Color(.13, .22, .07) }, { sway: 1 }), far: S(T.grass, 1), toy: S(null, .3),

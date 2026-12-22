@@ -34,7 +34,7 @@ async function boot() {
   // ---- grass blades near the paving
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute([-.012, 0, 0, .012, 0, 0, .02, .09, .015], 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute([.45, .5, .4, .45, .5, .4, 1.25, 1.2, 1], 3)); constBake(bg, [1.3, 1.6, 1.9]);
   const NB = 26000, blades = new THREE.InstancedMesh(bg, mats.leaf, NB), dm = new THREE.Object3D(), bc = new THREE.Color(); let bi = 0;
-  while (bi < NB) { const x = (Math.random() * 2 - 1) * 15.9, z = -6.8 + Math.random() * 24.3; if ((Math.abs(x) < 9.55 && z > 0 && z < 15.25) || (Math.abs(x) < 11.05 && z < .05)) continue; dm.position.set(x, -.015, z); dm.rotation.set(Math.random() * .5 - .25, Math.random() * 6.3, Math.random() * .5 - .25); dm.scale.set(1, .5 + Math.random() * .8, 1); dm.updateMatrix(); blades.setMatrixAt(bi, dm.matrix); const s = .7 + Math.random() * .6; bc.setRGB(1.5 * s, 1.5 * s, 1.1 * s); blades.setColorAt(bi++, bc); }
+  while (bi < NB) { const x = (Math.random() * 2 - 1) * 15.9, z = -6.8 + Math.random() * 24.3; if ((Math.abs(x) < 9.55 && z > 0 && z < 15.25) || (Math.abs(x) < 11.05 && z < .05)) continue; dm.position.set(x, -.015, z); dm.rotation.set(Math.random() * .5 - .25, Math.random() * 6.3, Math.random() * .5 - .25); dm.scale.set(1, .5 + Math.random() * .8, 1); dm.updateMatrix(); blades.setMatrixAt(bi, dm.matrix); const s = .7 + Math.random() * .6; bc.setRGB(.95 * s, .95 * s, .8 * s); blades.setColorAt(bi++, bc); }
   blades.receiveShadow = true; blades.frustumCulled = false; scene.add(blades);
 
   // ---- sign
@@ -100,7 +100,7 @@ async function boot() {
       v.y += (t - v.y) * (1 - Math.exp(-dt * 4)); p.x += v.x * dt; p.z += v.z * dt; P.ey += v.y * dt; if (P.ey > top) { P.ey += (top - P.ey) * Math.min(1, dt * 8); if (v.y > 0) v.y *= .8; }
       P.ey = Math.max(P.ey, fl + .4); P.eye = clamp(P.ey - fl, .4, 1.62); p.y = P.ey - P.eye; collide();
       if (jump && nearEdge() && P.ey > top - .25) { P.swim = false; v.y = 5.7; P.eye = 1.62; p.y = Math.max(P.ey - 1.62, fl); P.hop = .7; snd.splash(.25); }
-      else if (!dive && P.ey - 1.62 >= fl - .02 && poolFloor(p.x) > WL - 1.42 && P.ey > WL) { P.swim = false; v.y = 0; p.y = P.ey - P.eye; }
+      else if (!dive && poolFloor(p.x) > WL - 1.42 && P.ey > WL - .02) { P.swim = false; v.y = 0; p.y = poolFloor(p.x); P.eye = Math.max(.4, P.ey - p.y); } // shallow: stand up
       else if (!inPool(p.x, p.z)) P.swim = false;
     } else {
       P.hop = Math.max(0, (P.hop || 0) - dt); v.y -= (wet > .9 && P.hop <= 0 ? 3 : 11) * dt; if (wet > .4 && v.y < -1 && P.hop <= 0) v.y += (-1 - v.y) * Math.min(1, dt * 7);

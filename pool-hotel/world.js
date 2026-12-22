@@ -74,6 +74,7 @@ export class Builder {
           for (let k = 0; k < 3; k++) { nn[k] = d[k] / l; q[k] = c[k] + nn[k] * r; }
         }
         let uv = a === 0 ? [q[2], q[1]] : a === 1 ? [q[0], q[2]] : [q[0], q[1]];
+        if (mat === 'wood' && a !== 0 && o.rot === undefined && hi[a === 1 ? 2 : 1] - lo[a === 1 ? 2 : 1] > hi[0] - lo[0]) uv = [uv[1], uv[0]];
         if (o.rot) uv = [uv[1], uv[0]];
         v.set(...q).applyMatrix4(this.M); nv.set(...nn).applyMatrix3(nm).normalize();
         G.p.push(v.x, v.y, v.z); G.n.push(nv.x, nv.y, nv.z); G.u.push(...uv); G.c.push(...tint);
@@ -179,7 +180,7 @@ function curtain(B, x0, x1, z, h, c) {
   g.computeVertexNormals();
   B.add('cloth', g, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, h / 2 + .06, z), c);
 }
-function lamp(B, L, x, y, z, I) { L.push({ p: [x, y, z], I: [I, I * .66, I * .34] }); }
+function lamp(B, L, x, y, z, I) { L.push({ p: [x, y, z], I: [I * 1.25, I * .93, I * .62] }); }
 
 function bedroom(B, L, R, cx, s, accent) {
   const X = v => cx + s * v, bx = (m, x0, y0, z0, x1, y1, z1, o) => B.box(m, X(x0), y0, z0, X(x1), y1, z1, o);
@@ -190,7 +191,7 @@ function bedroom(B, L, R, cx, s, accent) {
   bx('cloth', -1.08, .3, -6.7, 1.08, .56, -4.6, { r: .09, c: [.93, .9, .85], cell: .25 });
   bx('cloth', -1.13, .4, -5.95, 1.13, .62, -4.55, { r: .09, c: accent, cell: .25 });
   bx('cloth', -1.14, .43, -6.12, 1.14, .64, -5.82, { r: .08, c: [.95, .92, .87], cell: .25 });
-  for (const p of [-.55, .55]) { B.at(X(p), .66, -6.42, 0, -.5); B.box('cloth', -.42, -.1, -.24, .42, .1, .24, { r: .1, c: [.96, .93, .88], cell: .15, col: false }); B.reset(); }
+  for (const p of [-.55, .55]) { B.at(X(p), .66, -6.42, 0, -.5); B.box('cloth', -.42, -.1, -.24, .42, .1, .24, { r: .1, c: [.96, .93, .88], cell: .15, col: false, occ: false }); B.reset(); }
   for (const p of [-1.55, 1.55]) {
     bx('wood', p - .27, 0, -6.72, p + .27, .5, -6.3, { r: .02 }); bx('metal', p - .06, .3, -6.3, p + .06, .32, -6.28, { col: false, occ: false, c: [1, .8, .5] });
     B.cyl('paint', X(p), .5, -6.5, .09, .05, .2, [.5, .6, .55]); B.cyl('glow', X(p), .72, -6.5, .15, .1, .2, [1, .74, .45]);
@@ -278,15 +279,15 @@ export function buildWorld() {
     const X = v => s * v, c = [.72, .33, .2];
     B.box('wood', X(3.75), .08, -2.75, X(2.9), .2, -.95, { r: .02 }); B.box('cloth', X(3.72), .2, -2.72, X(2.88), .44, -.98, { r: .06, c, cell: .25 });
     B.box('cloth', X(3.8), .2, -2.8, X(3.52), .86, -.9, { r: .08, c, cell: .25 }); for (const z of [-2.85, -1.05]) B.box('cloth', X(3.75), .2, z, X(2.9), .6, z + .2, { r: .07, c, cell: .25 });
-    B.at(X(3.36), .62, -1.35, 0, 0, s * .35); B.box('cloth', -.07, -.19, -.19, .07, .19, .19, { r: .065, c: [.9, .82, .66], cell: .12, col: false }); B.reset();
-    pot(B, R, X(3.45), -6.2, 1.25, [.8, .74, .64], [.8, 1.1, .7]);
+    B.at(X(3.36), .62, -1.35, 0, 0, s * .35); B.box('cloth', -.07, -.19, -.19, .07, .19, .19, { r: .065, c: [.9, .82, .66], cell: .12, col: false, occ: false }); B.reset();
+    pot(B, R, X(3.05), -6.05, 1.05, [.8, .74, .64], [.8, 1.1, .7]);
   }
   B.box('cloth', -2.2, 0, -3.0, 2.2, .025, -.8, { c: [.42, .2, .14], r: .012, col: false, cell: .3 }); B.box('cloth', -2.05, .02, -2.85, 2.05, .03, -.95, { c: [.75, .62, .46], r: .004, col: false, cell: .3, occ: false });
   // ---- ground
   const dk = { cell: .5 };
   B.box('deck', -9.5, -.3, .02, 9.5, 0, 4.65, dk); B.box('deck', -9.5, -.3, 12.85, 9.5, 0, 15.2, dk); B.box('deck', -9.5, -.3, 4.65, -6.35, 0, 12.85, dk); B.box('deck', 6.35, -.3, 4.65, 9.5, 0, 12.85, dk);
   const cp = { r: .035, cell: .4, col: false };
-  B.box('coping', -6.35, -.1, 4.65, 6.35, .035, 5.0, cp); B.box('coping', -6.35, -.1, 12.5, 6.35, .035, 12.85, cp); B.box('coping', -6.35, -.1, 5.0, -6.0, .035, 12.5, cp); B.box('coping', 6.0, -.1, 5.0, 6.35, .035, 12.5, cp);
+  B.box('coping', -6.35, -.1, 4.65, 6.35, .035, 5.0, cp); B.box('coping', -6.35, -.1, 12.5, 6.35, .035, 12.85, cp); B.box('coping', -6.35, -.1, 4.94, -6.0, .0349, 12.56, cp); B.box('coping', 6.0, -.1, 4.94, 6.35, .0349, 12.56, cp);
   const gr = { cell: .8 };
   B.box('grass', -16, -.3, -7, -11, -.01, .02, gr); B.box('grass', 11, -.3, -7, 16, -.01, .02, gr); B.box('grass', -16, -.3, .02, -9.5, -.01, 18, gr); B.box('grass', 9.5, -.3, .02, 16, -.01, 18, gr); B.box('grass', -9.5, -.3, 15.2, 9.5, -.01, 18, gr);
   // ---- garden boundary: low wall + clipped hedge, sea view over it
@@ -303,8 +304,8 @@ export function buildWorld() {
   palm(B, R, -8.6, 14.2, 5.2, 3.6); palm(B, R, 12.0, 5.5, 5.9, .4); palm(B, R, -12.6, 7.5, 6.3, 2.6); palm(B, R, 10.8, 16.4, 4.8, 1.2); palm(B, R, -12.9, 1.8, 4.9, 3.4); palm(B, R, 13.6, .2, 5.3, 6);
   pot(B, R, -2.0, 1.3, 1.25, [.7, .32, .18], [.9, 1.15, .75]); pot(B, R, 2.0, 1.3, 1.25, [.7, .32, .18], [.9, 1.15, .75]); pot(B, R, -9.0, 4.2, 1.5, [.82, .76, .66], [.7, 1.05, .8]); pot(B, R, 9.0, 4.2, 1.5, [.82, .76, .66], [.7, 1.05, .8]); pot(B, R, 8.9, 14.6, 1.4, [.7, .32, .18], [.9, 1.15, .75]);
   // bougainvillea on two columns and the balcony edge
-  for (const bx of [-7.3, 7.3]) for (let i = 0; i < 900; i++) {
-    const t = R(), top = R() < .62, x = top ? bx + (R() + R() - 1) * 2.0 : bx + (R() + R() - 1) * .32, y = top ? 3.12 + (R() + R() - 1) * .42 : .3 + t * 2.7, z = (top ? 1.98 : 1.76) + (R() - .3) * .36, s = .05 + R() * .045, a = R() * 6.3;
+  for (const bx of [-7.3, 7.3]) for (let i = 0; i < 1900; i++) {
+    const t = R(), top = R() < .62, x = top ? bx + (R() + R() - 1) * 2.0 : bx + (R() + R() - 1) * .32, y = top ? 3.12 + (R() + R() - 1) * .42 : .3 + t * 2.7, z = (top ? 1.98 : 1.76) + (R() - .3) * .36, s = .026 + R() * .03, a = R() * 6.3;
     const pink = R() < .62, c = pink ? [6.0 + R() * 1.5, .5 + R() * .35, 4.6 + R() * 1.4] : [.7, 1.1, .6], n = new THREE.Vector3(R() - .5, R() * .7, .9).normalize();
     const p = k => [x + Math.cos(a + k * 2.1) * s, y + Math.sin(a + k * 2.1) * s, z + (R() - .5) * s]; B.tri('leaf', p(0), p(1), p(2), [n.x, n.y, n.z], c);
   }
@@ -316,7 +317,7 @@ export function buildWorld() {
     for (const sx of [-.3, .26]) for (const sz of [-.8, .7]) B.box('wood', sx, 0, sz, sx + .05, .27, sz + .05, o);
     B.box('wood', -.34, .24, -.95, .34, .3, .95, { r: .015 }); B.box('cloth', -.31, .3, -.3, .31, .39, .93, { r: .04, c: [.92, .88, .8], cell: .2, col: false });
     if (towel) { B.box('cloth', -.32, .385, .25, .32, .41, .72, { r: .012, c: towel, cell: .2, col: false, occ: false }); }
-    B.M.multiply(new THREE.Matrix4().makeRotationX(.62).setPosition(0, .33, -.3)); B.box('cloth', -.31, -.02, -.78, .31, .07, .04, { r: .04, c: [.92, .88, .8], cell: .2, col: false }); B.box('wood', -.33, -.07, -.8, .33, -.02, .02, { r: .015, col: false });
+    B.M.multiply(new THREE.Matrix4().makeRotationX(.62).setPosition(0, .33, -.3)); B.box('cloth', -.31, -.02, -.78, .31, .07, .04, { r: .04, c: [.92, .88, .8], cell: .2, col: false, occ: false }); B.box('wood', -.33, -.07, -.8, .33, -.02, .02, { r: .015, col: false, occ: false });
     B.reset();
   };
   const T1 = [.75, .28, .16], T2 = [.12, .42, .44];
