@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Hotel Lido</title>
+<meta name="description" content="A very small hotel with a very good pool. First-person water demo.">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#1d1916;color:#f3e9da;font-family:Georgia,'Iowan Old Style',serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+h1,button,select,.key,#hint,#toast{font-family:'Avenir Next','Segoe UI',system-ui,sans-serif}
+#start{position:fixed;inset:0;display:flex;align-items:flex-end;padding:clamp(16px,5vw,64px);background:linear-gradient(75deg,rgba(24,18,14,.82),rgba(24,18,14,.35) 55%,transparent 80%);transition:opacity .6s;overflow:auto}
+#start.off{opacity:0;pointer-events:none}
+.card{max-width:25rem;margin-top:auto}
+h1{font-weight:600;font-size:clamp(28px,6vw,58px);line-height:1;margin:0 0 .3em}
+.card p{margin:0 0 1em;line-height:1.45;font-size:clamp(14px,1.6vw,18px)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:.3em .9em;margin:0 0 1.2em;font-size:14px;line-height:1.4}.key{color:#ffbe6b;font-weight:600;white-space:nowrap}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button#go{font-size:17px;font-weight:600;border:0;border-radius:6px;padding:.7em 1.5em;background:#f0a63c;color:#241a10;cursor:pointer}button#go:hover{background:#ffbe5e}button#go:disabled{opacity:.6;cursor:default}
+label{font-size:14px}select{font-size:14px;background:#2b241f;color:inherit;border:1px solid #6b5a49;border-radius:6px;padding:.5em}
+button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#dot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;opacity:.55;pointer-events:none;box-shadow:0 0 3px #0008;transition:transform .12s,opacity .12s}#dot.on{transform:scale(2);opacity:.95;background:#ffbe5e}
+#hint,#toast{position:fixed;left:50%;transform:translateX(-50%);pointer-events:none;text-shadow:0 1px 4px #000b;font-size:15px;opacity:0;transition:opacity .15s;text-align:center;width:max-content;max-width:90vw}#hint{top:calc(50% + 26px)}#toast{bottom:26px;transition:opacity .6s}
+.touch{position:fixed;display:none;width:64px;height:64px;border-radius:50%;border:1px solid #fff8;background:#0003;color:#fff;font:600 13px system-ui;bottom:26px;touch-action:none}#bj{right:22px}#bd{right:98px}
+.playing .touch.show{display:block}body:not(.playing) #dot{display:none}
+#err{position:fixed;inset:0;display:none;place-content:center;padding:2em;background:#1d1916;text-align:center}
+</style></head><body>
+<canvas id="c" tabindex="-1"></canvas>
+<div id="dot"></div><div id="hint"></div><div id="toast" role="status"></div>
+<button class="touch" id="bd">dive</button><button class="touch" id="bj">jump</button>
+<div id="start"><div class="card">
+<h1>Hotel Lido</h1>
+<p>You wake up in room 101. The pool is just outside.</p>
+<div class="keys" id="keys">
+<span class="key">WASD, mouse</span><span>walk and look (drag to look if the mouse isn't captured)</span>
+<span class="key">E or click</span><span>doors, ripples, push the floats. Hold to trail your hand</span>
+<span class="key">Space / C</span><span>jump and climb out / dive</span>
+<span class="key">Shift / M</span><span>walk faster / mute</span>
+</div>
+<div class="row"><button id="go" disabled>Loading</button>
+<label>Quality <select id="q"><option value="auto">Auto</option><option value="2">High</option><option value="1">Medium</option><option value="0">Low</option></select></label></div>
+</div></div>
+<div id="err"><p>This demo needs WebGL 2, and it couldn't start here.<br>Try a current desktop browser with hardware acceleration on.</p></div>
+<script type="module" src="main.js"></script>
+</body></html>
