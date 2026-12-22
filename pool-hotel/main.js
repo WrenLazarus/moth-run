@@ -75,7 +75,7 @@ async function boot() {
 
   // ---- player
   const P = { p: new THREE.Vector3(...spawn), v: new THREE.Vector3(), yaw: Math.PI, pitch: -.04, eye: 1.62, swim: false, ey: 0, ground: true, bob: 0, stepD: 0, wasWet: 0 }, RAD = .27, keys = {};
-  let playing = false, noLock = false, locked = false, camY = 1.62, touch = null, joy = { x: 0, y: 0 }, holding = false;
+  let playing = false, locked = false, camY = 1.62, touch = null, joy = { x: 0, y: 0 }, holding = false;
   const doorHit = d => { const t = d.base + d.a, dx = Math.cos(t), dz = -Math.sin(t), rx = P.p.x - d.x, rz = P.p.z - d.z, k = clamp(rx * dx + rz * dz, 0, d.w), nx = rx - dx * k, nz = rz - dz * k, l = Math.hypot(nx, nz); return l < RAD + .03 && P.p.y < d.h ? [nx / (l || 1), nz / (l || 1), RAD + .03 - l] : null; };
   function collide(doorsToo = true) {
     let sup = inPool(P.p.x, P.p.z) ? poolFloor(P.p.x) : 0; const p = P.p, st = P.swim ? .1 : .36;
@@ -160,10 +160,11 @@ async function boot() {
   const toast = (s, ms = 4000) => { $('toast').textContent = s; $('toast').style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').style.opacity = 0, ms); };
 
   // ---- input
-  const lock = () => { if (noLock || touch !== null) return; try { const p = canvas.requestPointerLock(); p?.catch?.(() => { noLock = true; }); } catch { noLock = true; } };
-  document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; if (!locked) { holding = false; if (playing) toast('Click to capture the mouse again'); } }); document.addEventListener('pointerlockerror', () => { noLock = true; });
+  let lockT = 0;
+  const lock = () => { if (touch !== null) return; try { const p = canvas.requestPointerLock(); p?.catch?.(() => {}); } catch { /* drag to look still works; next click retries */ } };
+  document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; lockT = performance.now() + 150; if (!locked) { holding = false; if (playing) toast('Click to capture the mouse again'); } });
   const look = (dx, dy, k = .0022) => { P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k, -1.52, 1.52); };
-  document.addEventListener('mousemove', e => { if (locked && playing) look(clamp(e.movementX, -200, 200), clamp(e.movementY, -200, 200)); });
+  document.addEventListener('mousemove', e => { if (locked && playing && performance.now() > lockT) look(clamp(e.movementX, -200, 200), clamp(e.movementY, -200, 200)); });
   const ptr = new Map(); canvas.addEventListener('contextmenu', e => e.preventDefault());
   const toN = e => [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2];
   canvas.addEventListener('pointerdown', e => { if (!playing) return; if (locked) { aim(); use(true); holding = true; return; } try { canvas.setPointerCapture(e.pointerId); } catch { /* gone */ } const t = e.pointerType === 'touch'; if (t) { touch = true; document.querySelectorAll('.touch').forEach(b => b.classList.add('show')); } ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, m: 0, t: performance.now(), joy: t && e.clientX < innerWidth * .4 && e.clientY > innerHeight * .4 }); });
@@ -184,7 +185,7 @@ async function boot() {
     if (playing) { const b = P.ground && !P.swim ? Math.sin(P.bob * 8.4) * .012 * Math.min(1, Math.hypot(P.v.x, P.v.z) / 2) : 0; const y = P.p.y + P.eye + b; camY = y; cam.position.set(P.p.x, camY, P.p.z); const h = water.height(P.p.x, P.p.z); if (inPool(P.p.x, P.p.z) && Math.abs(camY - h) < .07) cam.position.y = h + (camY > h ? .07 : -.07); cam.rotation.set(P.pitch, P.yaw, 0); }
     else { const t = U.uTime.value * .05; cam.position.set(7.4 + Math.sin(t) * .8, 1.75, 14.6 + Math.cos(t) * .3); cam.lookAt(-2.4, .9, 3.5); if ((dripT -= raw) < 0) { dripT = 2.5 + Math.random() * 3; water.drop(-3 + Math.random() * 7, 6.5 + Math.random() * 4, .16, -.06); } }
     if (window.__cam) { cam.position.fromArray(window.__cam.p); cam.lookAt(...window.__cam.t); } // test hook
-    cam.updateMatrixWorld(); if (playing && n % 3 === 0) { aim(); const h = pick(), s = label(h); hint.textContent = s; hint.style.opacity = s ? 1 : 0; dot.classList.toggle('on', !!h.k); } if (holding) { aim(); use(false); } else if (locked) lastDrag = null;
+    cam.updateMatrixWorld(); if (playing && n % 3 === 0) { aim(); const h = pick(), s = label(h); hint.textContent = s; hint.style.opacity = s ? 1 : 0; dot.classList.toggle('on', !!s); } if (holding) { aim(); use(false); } else if (locked) lastDrag = null;
     fade = Math.max(0, fade - raw * 1.4); frame.final.uniforms.uFade.value = fade; r.info.reset(); water.update(raw, sun); const sy = inPool(cam.position.x, cam.position.z) ? water.height(cam.position.x, cam.position.z) : -9; frame.render(sy);
     const dx = Math.max(0, Math.abs(cam.position.x) - 6), dz = Math.max(0, Math.abs(cam.position.z - 8.75) - 3.75); snd.update(Math.hypot(dx, dz), cam.position.y < sy); n++;
   }

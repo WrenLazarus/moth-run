@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { buildWorld, sky, SUN, SUN_E, BAKE_RANGE } from '../world.js';
 const { B, lamps } = buildWorld(), names = Object.keys(B.g);
-const N = +process.env.RAYS || 220, occ = B.occ, nb = occ.length;
+const RAYS = +process.env.RAYS || 160, occ = B.occ, nb = occ.length;
 const bx = new Float64Array(nb * 6); occ.forEach((o, i) => bx.set(o.b, i * 6));
 let hitI = -1, hitA = 0;
 // small BVH: node = [min3, max3], leaves hold up to 3 boxes
@@ -49,7 +49,7 @@ function radiance(o, d, depth) {
   if (depth) { const r = radiance(p, dirFrom(n, rnd(), rnd()), depth - 1); for (let k = 0; k < 3; k++) e[k] += r[k] * Math.PI; } else for (let k = 0; k < 3; k++) e[k] += .35;
   return e.map((v, k) => v * a[k] / Math.PI);
 }
-function bakeVertex(G, i, nudge) {
+function bakeVertex(G, i, nudge, N) {
   const n = [G.n[i * 3], G.n[i * 3 + 1], G.n[i * 3 + 2]], p = [0, 1, 2].map(k => G.p[i * 3 + k] + n[k] * .015 + nudge[k]);
   for (let b = 0, k = 0; b < nb; b++, k += 6) if (p[0] > bx[k] && p[0] < bx[k + 3] && p[1] > bx[k + 1] && p[1] < bx[k + 4] && p[2] > bx[k + 2] && p[2] < bx[k + 5]) return null;
   const e = [0, 0, 0]; let s = [0, 0, 0];
@@ -63,7 +63,7 @@ if (!isMainThread) {
     const G = B.g[m], c = G.count, sum = new Float32Array(c * 4);
     for (let t = 0; t < G.i.length; t += 3) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (a !== b) { const I = G.i[t + a], J = G.i[t + b]; for (let k = 0; k < 3; k++) sum[I * 4 + k] += G.p[J * 3 + k] - G.p[I * 3 + k]; sum[I * 4 + 3]++; }
     for (let i = 0; i < c; i++, g++) { if (g % W !== workerWid()) continue; if (m === 'glow' || (m === 'leaf' && i % 3)) continue;
-      const d = [0, 1, 2].map(k => sum[i * 4 + k] / (sum[i * 4 + 3] || 1)), l = Math.hypot(...d) || 1, q = Math.min(.04, l * .4) / l; const e = bakeVertex(G, i, d.map(v => v * q)); out.set(e || [-1, 0, 0], g * 3); }
+      const d = [0, 1, 2].map(k => sum[i * 4 + k] / (sum[i * 4 + 3] || 1)), l = Math.hypot(...d) || 1, q = Math.min(.04, l * .4) / l; const e = bakeVertex(G, i, d.map(v => v * q), m === 'plaster' ? RAYS * 3 : RAYS); out.set(e || [-1, 0, 0], g * 3); }
   }
   parentPort.postMessage('ok');
 } else {
@@ -74,6 +74,10 @@ if (!isMainThread) {
     const G = B.g[m], c = G.count;
     if (m === 'leaf') for (let i = 0; i < c; i++) out.copyWithin((base + i) * 3, (base + i - i % 3) * 3, (base + i - i % 3) * 3 + 3); // one sample per leaf triangle
     for (let it = 0; it < 12; it++) { const acc = new Map(); for (let t = 0; t < G.i.length; t += 3) for (let a = 0; a < 3; a++) { const I = base + G.i[t + a]; if (out[I * 3] >= 0) continue; for (let b = 0; b < 3; b++) { const J = base + G.i[t + b]; if (out[J * 3] >= 0) { const q = acc.get(I) || [0, 0, 0, 0]; q[0] += out[J * 3]; q[1] += out[J * 3 + 1]; q[2] += out[J * 3 + 2]; q[3]++; acc.set(I, q); } } } if (!acc.size) break; for (const [I, q] of acc) out.set([q[0] / q[3], q[1] / q[3], q[2] / q[3]], I * 3); }
+    if (/plaster|stucco|parquet|checker|deck|grass|cloth|hedge|coping/.test(m)) for (let it = 0; it < 3; it++) { // denoise within each face
+      const acc = new Float32Array(c * 4); for (let t = 0; t < G.i.length; t += 3) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { const I = G.i[t + a], J = base + G.i[t + b]; if (out[J * 3] < 0) continue; for (let k = 0; k < 3; k++) acc[I * 4 + k] += out[J * 3 + k]; acc[I * 4 + 3]++; }
+      for (let i = 0; i < c; i++) if (acc[i * 4 + 3]) for (let k = 0; k < 3; k++) out[(base + i) * 3 + k] = acc[i * 4 + k] / acc[i * 4 + 3];
+    }
     let av = [0, 0, 0], k = 0; const bad0 = bad; for (let i = base; i < base + c; i++) { if (out[i * 3] < 0) { bad++; out.set([.3, .3, .3], i * 3); } for (let q = 0; q < 3; q++) av[q] += out[i * 3 + q] / c; k++; }
     console.log(m.padEnd(9), c, 'unlit', bad - bad0, av.map(v => v.toFixed(2)).join(' ')); base += c;
   }

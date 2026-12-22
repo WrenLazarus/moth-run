@@ -305,7 +305,7 @@ export function buildWorld() {
   pot(B, R, -2.0, 1.3, 1.25, [.7, .32, .18], [.9, 1.15, .75]); pot(B, R, 2.0, 1.3, 1.25, [.7, .32, .18], [.9, 1.15, .75]); pot(B, R, -9.0, 4.2, 1.5, [.82, .76, .66], [.7, 1.05, .8]); pot(B, R, 9.0, 4.2, 1.5, [.82, .76, .66], [.7, 1.05, .8]); pot(B, R, 8.9, 14.6, 1.4, [.7, .32, .18], [.9, 1.15, .75]);
   // bougainvillea on two columns and the balcony edge
   for (const bx of [-7.3, 7.3]) for (let i = 0; i < 1900; i++) {
-    const t = R(), top = R() < .62, x = top ? bx + (R() + R() - 1) * 2.0 : bx + (R() + R() - 1) * .32, y = top ? 3.12 + (R() + R() - 1) * .42 : .3 + t * 2.7, z = (top ? 1.98 : 1.76) + (R() - .3) * .36, s = .026 + R() * .03, a = R() * 6.3;
+    const t = R(), top = R() < .62, x = top ? bx + (R() + R() - 1) * 2.0 : bx + (R() + R() - 1) * .32, y = top ? 3.3 + (R() + R() - 1) * .42 : .3 + t * 2.7, z = (top ? 1.98 : 1.76) + (R() - .3) * .36, s = .026 + R() * .03, a = R() * 6.3;
     const pink = R() < .62, c = pink ? [6.0 + R() * 1.5, .5 + R() * .35, 4.6 + R() * 1.4] : [.7, 1.1, .6], n = new THREE.Vector3(R() - .5, R() * .7, .9).normalize();
     const p = k => [x + Math.cos(a + k * 2.1) * s, y + Math.sin(a + k * 2.1) * s, z + (R() - .5) * s]; B.tri('leaf', p(0), p(1), p(2), [n.x, n.y, n.z], c);
   }

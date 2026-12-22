@@ -7,7 +7,7 @@ const SKY = /* glsl */`
 float h21(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y); }
 float fbm(vec2 p){ float a=.5,r=0.; for(int i=0;i<6;i++){ r+=a*vn(p); p=mat2(1.6,1.2,-1.2,1.6)*p+7.1; a*=.5; } return r; }
-vec3 air(vec3 d,vec3 S){ float h=max(d.y,0.),s=max(dot(d,S),0.),k=pow(1.-h,4.5); vec3 c=mix(vec3(.12,.33,.66),vec3(.90,.80,.68),k); c+=vec3(1.,.62,.32)*(pow(s,6.)*.5+pow(s,48.)*1.3)+vec3(1.,.85,.6)*pow(s,700.)*14.; return c; }
+vec3 air(vec3 d,vec3 S){ float h=max(d.y,0.),s=max(dot(d,S),0.),k=pow(1.-h,4.5); vec3 c=mix(vec3(.10,.31,.68),mix(vec3(.62,.77,.92),vec3(1.05,.82,.58),s*s),k); c+=vec3(1.,.62,.32)*(pow(s,6.)*.5+pow(s,48.)*1.3)+vec3(1.,.85,.6)*pow(s,700.)*14.; return c; }
 vec3 skyColor(vec3 d,vec3 S){
   vec3 c=air(d,S); float az=atan(d.x,d.z);
   if(d.y>0.){ vec2 p=d.xz/(d.y+.16); float n=fbm(p*vec2(.55,1.1)+vec2(3.,1.)),m=fbm(p*vec2(.55,1.1)+vec2(3.,1.)+S.xz*.12); float a=smoothstep(.5,.82,n)*smoothstep(0.02,.2,d.y); float lit=clamp(.6+(n-m)*3.,0.,1.); c=mix(c,mix(vec3(.72,.69,.72),vec3(1.5,1.18,.88),lit)+vec3(1.,.6,.3)*pow(max(dot(d,S),0.),10.),a*.75); }
