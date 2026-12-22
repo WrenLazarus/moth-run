@@ -254,7 +254,8 @@ export function buildWorld() {
     for (const s of [-1, 1]) for (let k = 0; k < 17; k++) B.box('paint', x + s * .84, 3.3 + k * .118, .045, x + s * 1.16, 3.36 + k * .118, .06, { c: [.16, .4, .4], col: false, occ: false, cell: 2 });
   }
   B.box('stucco', -11.1, 2.93, 0, 11.1, 3.13, 2.0, { cell: .4 }); B.box('coping', -11.15, 3.13, 0, 11.15, 3.18, 2.05, { col: false });
-  for (let x = -10.95; x <= 11; x += 3.65) { B.box('stucco', x - .14, .12, 1.62, x + .14, 2.93, 1.9, { r: .03, cell: .4 }); B.box('coping', x - .2, 0, 1.56, x + .2, .14, 1.96, { r: .02 }); B.box('coping', x - .19, 2.8, 1.57, x + .19, 2.94, 1.95, { r: .02, col: false }); }
+  for (const x of [-10.95, -7.3, -2.8, 2.8, 7.3, 10.95]) { // wide middle bay: keeps the lobby doors clear
+    B.box('stucco', x - .14, .12, 1.62, x + .14, 2.93, 1.9, { r: .03, cell: .4 }); B.box('coping', x - .2, 0, 1.56, x + .2, .14, 1.96, { r: .02 }); B.box('coping', x - .19, 2.8, 1.57, x + .19, 2.94, 1.95, { r: .02, col: false }); }
   const rail = { col: false, occ: false, c: [.16, .16, .17], cell: 1 };
   B.box('metal', -11, 4.08, 1.86, 11, 4.13, 1.94, rail); B.box('metal', -11, 3.28, 1.88, 11, 3.31, 1.92, rail);
   for (let x = -10.95; x < 11; x += .145) B.box('metal', x, 3.18, 1.89, x + .018, 4.1, 1.908, { ...rail, cell: 3 });
